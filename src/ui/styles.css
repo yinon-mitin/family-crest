@@ -1102,3 +1102,73 @@ input[type='range'] {
     transition: border-color 0.12s, background-color 0.12s, box-shadow 0.12s;
   }
 }
+
+/* ---------- перетаскивание картинок и необязательные цвета ---------- */
+
+.sym {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  width: 84px;
+  height: 84px;
+  padding: 10px;
+  border: 2px solid var(--navy);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--navy);
+  box-shadow: 0 10px 28px rgba(31, 42, 68, 0.3);
+  pointer-events: none;
+  opacity: 0.85;
+  will-change: transform;
+}
+
+.drag-ghost.over {
+  opacity: 1;
+  border-color: var(--gold);
+}
+
+.drag-ghost svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+body.dragging-pic {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grabbing;
+}
+
+body.dragging-pic .canvas {
+  outline: 3px dashed var(--gold);
+  outline-offset: 4px;
+}
+
+.optional {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.optional > summary {
+  padding: 9px 12px;
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.optional[open] > summary {
+  color: var(--navy);
+}
+
+.optional-body {
+  padding: 0 12px 12px;
+}

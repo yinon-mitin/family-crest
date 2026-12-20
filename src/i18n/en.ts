@@ -28,7 +28,9 @@ export const en: Record<Key, string> = {
   // simple mode "Empty shield"
   'simple.pane': 'Pictures',
   'simple.pick': 'Pictures for the crest',
-  'simple.pickHint': 'Tap a picture and it appears on the shield.',
+  'simple.pickHint': 'Tap a picture and it appears on the shield. You can also drag it onto the shield.',
+  'simple.shieldColor': 'Shield color',
+  'simple.symbolColor': 'Symbol color',
   'simple.hint': "Pick the pictures that speak to you without thinking too long. To see what a symbol might mean, tap it on the crest.",
   'simple.moveHint': 'Drag the symbol to move it. The corner of the frame resizes it, the circle on top rotates it.',
 

@@ -203,10 +203,11 @@ export function addShield(): void {
   if (first) setDoc({ snap: true });
 }
 
-export function addSymbol(icon: string): void {
+/** `at` — точка холста, куда символ бросили перетаскиванием (только в простом режиме). */
+export function addSymbol(icon: string, at?: [number, number]): void {
   const doc = state.doc;
   if (doc.simple) {
-    addLayer(makeSymbol(icon, ...simpleSpot(doc), { scale: SIMPLE_SYMBOL_SCALE }));
+    addLayer(makeSymbol(icon, ...(at ?? simpleSpot(doc)), { scale: SIMPLE_SYMBOL_SCALE }));
     return;
   }
   const free = doc.snap ? freeSlot(doc) : null;

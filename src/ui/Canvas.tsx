@@ -24,6 +24,16 @@ export function Canvas() {
   const [unit, setUnit] = useState(1.6);
   const [guide, setGuide] = useState(false);
 
+  const pending = useRef<{ id: string; x: number; y: number; key: string } | null>(null);
+  const frame = useRef(0);
+  const flush = () => {
+    frame.current = 0;
+    const p = pending.current;
+    pending.current = null;
+    if (p) updateLayer(p.id, { x: p.x, y: p.y }, p.key);
+  };
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
   const html = useMemo(() => renderBody(doc, { editor: true, prefix: 'ed' }), [doc]);
   const selected = findLayer(doc, selectedId);
 
@@ -141,11 +151,15 @@ export function Canvas() {
       const snapped = Math.abs(nx - CANVAS_W / 2) < 9 * unit;
       if (snapped) nx = CANVAS_W / 2;
       setGuide(snapped);
-      updateLayer(g.id, { x: Math.round(nx * 10) / 10, y: Math.round(ny * 10) / 10 }, g.key);
+      // на телефоне событий движения больше, чем кадров: перерисовываем не чаще одного раза за кадр
+      pending.current = { id: g.id, x: Math.round(nx * 10) / 10, y: Math.round(ny * 10) / 10, key: g.key };
+      if (!frame.current) frame.current = requestAnimationFrame(flush);
     }
   };
 
   const onUp = (e: PointerEvent) => {
+    cancelAnimationFrame(frame.current);
+    flush(); // последняя позиция должна попасть в документ до привязки к полю
     const g = gesture.current;
     pointers.current.delete(e.pointerId);
     setGuide(false);

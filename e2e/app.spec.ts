@@ -328,3 +328,85 @@ test('простой режим: PNG скачивается без выбора 
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: 'Скачать', exact: true }).click()]);
   expect(dl.suggestedFilename()).toMatch(/\.png$/);
 });
+
+test('простой режим: картинку можно перетащить на щит, клик по-прежнему кладёт её сам', async ({ page }) => {
+  test.skip(isMobile(page), 'перетаскивание мышью проверяется на компьютере');
+  await openSimple(page);
+  const pics = page.getByRole('group', { name: 'Картинки для герба' }).getByRole('button');
+  const canvas = (await page.locator('svg.canvas').boundingBox())!;
+  const target = { x: canvas.x + canvas.width * 0.3, y: canvas.y + canvas.height * 0.3 };
+  const src = (await pics.nth(2).boundingBox())!;
+  await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(target.x, target.y, { steps: 10 });
+  await expect(page.locator('.drag-ghost')).toBeVisible();
+  await page.mouse.up();
+  await expect(page.locator('.drag-ghost')).toHaveCount(0);
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(2); // щит и один символ, без дубля от click
+  const sym = (await autosaved(page)).layers.find((l: { kind: string }) => l.kind === 'symbol');
+  expect(sym.x).toBeGreaterThan(250);
+  expect(sym.x).toBeLessThan(450); // лёг туда, куда бросили, а не в центр
+  expect(sym.y).toBeLessThan(500);
+
+  // бросили мимо холста: ничего не добавилось
+  await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(src.x + 5, src.y + 120, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(2);
+
+  await pics.nth(5).click();
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(3);
+});
+
+test('простой режим: цвета необязательны, свёрнуты и меняют щит и символ', async ({ page }) => {
+  await openSimple(page);
+  await expect(page.locator('details.optional[open]')).toHaveCount(0);
+  await page.getByRole('group', { name: 'Картинки для герба' }).getByRole('button').first().click();
+  if (isMobile(page)) await page.getByRole('button', { name: 'Свойства', exact: true }).click();
+  await page.locator('details.optional > summary', { hasText: 'Цвет символа' }).click();
+  await page.getByRole('group', { name: 'Цвет символа' }).getByRole('button', { name: 'Червлень' }).click();
+  await page.locator('details.optional > summary', { hasText: 'Цвет щита' }).click();
+  await page.getByRole('group', { name: 'Цвет щита' }).getByRole('button', { name: 'Лазурь' }).click();
+  const saved = await autosaved(page);
+  expect(saved.layers.find((l: { kind: string }) => l.kind === 'symbol').color).toBe('#b3282d');
+  expect(saved.layers.find((l: { kind: string }) => l.kind === 'shield').fields[0].color).toBe('#2c5aa0');
+});
+
+test('простой режим на телефоне: быстрый свайп прокручивает сетку, удержание и движение перетаскивает картинку', async ({ page }) => {
+  test.skip(!isMobile(page), 'только телефон');
+  await openSimple(page);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x!, y: y! }] });
+  const grid = page.locator('.left');
+  const pics = page.getByRole('group', { name: 'Картинки для герба' }).getByRole('button');
+  const src = (await pics.nth(1).boundingBox())!;
+  const sx = src.x + src.width / 2;
+  const sy = src.y + src.height / 2;
+
+  // быстрый свайп вверх: сетка прокручивается, ничего не перетаскивается и не добавляется
+  await touch('touchStart', sx, sy);
+  for (let i = 1; i <= 6; i++) await touch('touchMove', sx, sy - i * 20);
+  await touch('touchEnd');
+  await expect(page.locator('.drag-ghost')).toHaveCount(0);
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(1);
+  expect(await grid.evaluate((el) => el.scrollTop)).toBeGreaterThan(20);
+  await page.waitForTimeout(1500); // даём инерции прокрутки закончиться
+  await grid.evaluate((el) => (el.scrollTop = 0));
+
+  // удержание, затем движение к щиту: картинка ложится туда, где отпустили палец (с поправкой на «призрак» над пальцем)
+  const canvas = (await page.locator('svg.canvas').boundingBox())!;
+  const tx = canvas.x + canvas.width * 0.5;
+  const ty = canvas.y + canvas.height * 0.5 + 64;
+  await touch('touchStart', sx, sy);
+  await page.waitForTimeout(400);
+  await expect(page.locator('.drag-ghost')).toBeVisible();
+  for (let i = 1; i <= 10; i++) await touch('touchMove', sx + ((tx - sx) * i) / 10, sy + ((ty - sy) * i) / 10);
+  expect(await grid.evaluate((el) => el.scrollTop)).toBe(0); // страница при перетаскивании не прокручивается
+  await touch('touchEnd');
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(2);
+  const sym = (await autosaved(page)).layers.find((l: { kind: string }) => l.kind === 'symbol');
+  expect(Math.abs(sym.x - 500)).toBeLessThan(80);
+  expect(Math.abs(sym.y - 590)).toBeLessThan(120);
+});
