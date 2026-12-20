@@ -1172,3 +1172,17 @@ body.dragging-pic .canvas {
 .optional-body {
   padding: 0 12px 12px;
 }
+
+.qr {
+  width: min(320px, 100%);
+  margin: 12px auto;
+  border: 1px solid #d8d4c8;
+  border-radius: 8px;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.qr svg {
+  width: 100%;
+  height: auto;
+}

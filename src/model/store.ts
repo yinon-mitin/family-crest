@@ -22,7 +22,7 @@ export interface State {
   /** Нажатие на символ в каталоге заменяет выбранный символ, а не добавляет новый. */
   replace: boolean;
   toast: string | null;
-  dialog: 'about' | 'export' | 'newdoc' | null;
+  dialog: 'about' | 'export' | 'newdoc' | 'share' | null;
 }
 
 let state: State = {

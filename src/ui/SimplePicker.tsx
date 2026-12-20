@@ -7,7 +7,7 @@ import type { ShieldLayer } from '../model/types.ts';
 import { addSymbol, deleteLayer, updateLayer, useStore } from '../model/store.ts';
 import { ColorField, SymbolThumb } from './common.tsx';
 import { guardScroll, startPictureDrag } from './dragdrop.ts';
-import { layerMeaning, layerTitle } from './names.ts';
+import { layerTitle } from './names.ts';
 
 /** Простой режим: одна сетка картинок без категорий, поиска и подписей. Нажатие кладёт картинку на щит. */
 export function SimplePicker() {
@@ -58,7 +58,7 @@ function ShieldColor() {
   );
 }
 
-/** Простой режим: значение символа видно только после выбора его на гербе. */
+/** Простой режим: без толкований символов — только интуитивный выбор. */
 export function SimpleProps() {
   const doc = useStore((s) => s.doc);
   const id = useStore((s) => s.selected);
@@ -71,13 +71,11 @@ export function SimpleProps() {
       </div>
     );
   }
-  const meaning = layerMeaning(l);
   const label = t('simple.symbolColor');
   return (
     <div class="panel props-panel">
       <div class="props-head">
         <h2>{layerTitle(l)}</h2>
-        {meaning && <p class="meaning">{t('meaning.prefix', { text: meaning })}</p>}
       </div>
       <p class="hint">{t('simple.moveHint')}</p>
       <Optional title={label}>

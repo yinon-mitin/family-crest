@@ -6,6 +6,7 @@ import { About } from './About.tsx';
 import { AddPanel } from './AddPanel.tsx';
 import { Canvas } from './Canvas.tsx';
 import { ExportDialog } from './ExportDialog.tsx';
+import { ShareDialog } from './ShareDialog.tsx';
 import { Header, StageBar } from './Header.tsx';
 import { LayersPanel } from './LayersPanel.tsx';
 import { PropsPanel } from './PropsPanel.tsx';
@@ -99,6 +100,7 @@ export function Editor() {
       </nav>
       {dialog === 'about' && <About onClose={() => setState({ dialog: null })} />}
       {dialog === 'export' && <ExportDialog />}
+      {dialog === 'share' && <ShareDialog />}
       {toast && <div class="toast" role="status">{toast}</div>}
     </div>
   );

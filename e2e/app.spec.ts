@@ -299,12 +299,13 @@ test('простой режим: пустой щит, одна сетка кар
   expect(saved.simple).toBe(true);
   expect(saved.layers.filter((l: { kind: string }) => l.kind === 'symbol')).toHaveLength(3);
 
-  // значение видно после нажатия на символ на гербе
+  // выбор символа на гербе открывает его свойства, но без толкования
   if (isMobile(page)) await page.getByRole('button', { name: 'Картинки', exact: true }).click();
   const first = page.locator('svg.canvas [data-id]').nth(1);
   const b = (await first.boundingBox())!;
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
-  await expect(page.getByText(/Может означать/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Удалить', exact: true })).toBeVisible();
+  await expect(page.getByText(/Может означать/)).toHaveCount(0);
 
   // удаление
   await page.getByRole('button', { name: 'Удалить', exact: true }).click();
@@ -409,4 +410,39 @@ test('простой режим на телефоне: быстрый свайп
   const sym = (await autosaved(page)).layers.find((l: { kind: string }) => l.kind === 'symbol');
   expect(Math.abs(sym.x - 500)).toBeLessThan(80);
   expect(Math.abs(sym.y - 590)).toBeLessThan(120);
+});
+
+test('QR-код: герб переходит на другое устройство по ссылке без сервера', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await openSimple(page);
+  const pics = page.getByRole('group', { name: 'Картинки для герба' }).getByRole('button');
+  await pics.nth(0).click();
+  await pics.nth(5).click();
+  await autosaved(page);
+  const before = await autosaved(page);
+
+  await page.getByText('Файл', { exact: true }).click();
+  await page.getByRole('button', { name: /Продолжить на телефоне/ }).click();
+  await expect(page.getByRole('img', { name: 'QR-код со ссылкой на герб' })).toBeVisible();
+  await page.getByRole('button', { name: 'Скопировать ссылку' }).click();
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  expect(url).toContain('#c=');
+
+  // «телефон»: другой контекст без сохранённых данных
+  const phone = await page.context().browser()!.newContext({ viewport: { width: 412, height: 800 } });
+  const p2 = await phone.newPage();
+  p2.on('pageerror', (e) => errors.push(e.message));
+  await p2.goto(url);
+  await expect(p2.locator('svg.canvas')).toBeVisible();
+  await expect(p2.locator('svg.canvas [data-id]')).toHaveCount(3);
+  expect(p2.url()).not.toContain('#c=');
+  const after = await autosaved(p2);
+  expect(after.simple).toBe(true);
+  expect(after.layers.filter((l: { kind: string }) => l.kind === 'symbol').map((l: { symbol: string }) => l.symbol)).toEqual(
+    before.layers.filter((l: { kind: string }) => l.kind === 'symbol').map((l: { symbol: string }) => l.symbol),
+  );
+  await phone.close();
+  expect(errors).toEqual([]);
 });

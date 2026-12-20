@@ -29,6 +29,7 @@ export function Header() {
           <button type="button" onClick={goStart}>{t('header.new')}</button>
           <button type="button" onClick={saveFile}>{t('header.save')}</button>
           <button type="button" onClick={pickFile}>{t('header.open')}</button>
+          <button type="button" onClick={() => setState({ dialog: 'share' })}>{t('header.share')}</button>
           <button type="button" onClick={() => setState({ dialog: 'about' })}>{t('header.about')}</button>
           <button type="button" class="danger" onClick={() => void wipe()}>{t('header.wipe')}</button>
         </div>

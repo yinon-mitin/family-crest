@@ -31,7 +31,7 @@ export const en: Record<Key, string> = {
   'simple.pickHint': 'Tap a picture and it appears on the shield. You can also drag it onto the shield.',
   'simple.shieldColor': 'Shield color',
   'simple.symbolColor': 'Symbol color',
-  'simple.hint': "Pick the pictures that speak to you without thinking too long. To see what a symbol might mean, tap it on the crest.",
+  'simple.hint': "Pick the pictures that speak to you without thinking too long.",
   'simple.moveHint': 'Drag the symbol to move it. The corner of the frame resizes it, the circle on top rotates it.',
 
   // top bar
@@ -93,6 +93,20 @@ export const en: Record<Key, string> = {
   'catalog.found': 'Found: {n}',
   'catalog.empty': 'Nothing found. Try another word.',
   'catalog.infoDefault': 'Click a symbol to add it to the crest. Its meaning will appear here, and later in the properties.',
+  'header.share': 'Continue on phone (QR)',
+  'share.title': 'Continue on another device',
+  'share.hint': 'Point your phone camera at the QR code: the crest opens on the site exactly as it is, with the same symbols and colors.',
+  'share.privacy': 'The crest data is stored entirely inside the link and is never sent anywhere: nothing is kept on a server. Do not post the QR code if you do not want others to see it.',
+  'share.copy': 'Copy link',
+  'share.copied': 'Link copied',
+  'share.copyFailed': 'Could not copy the link',
+  'share.failed': 'Could not create the QR code. Save the project to a file and open it on the other device.',
+  'share.tooLong': 'The crest is too large for a single QR code. Save the project to a file and open it on the other device.',
+  'share.notesDropped': 'The notes did not fit into the QR code and will not be transferred.',
+  'share.qrLabel': 'QR code with a link to the crest',
+  'share.replaceConfirm': 'There is already a crest on this device. Replace it with the one from the QR code?',
+  'share.opened': 'Crest opened from the QR code',
+  'share.broken': 'Could not open the crest from the link: it is damaged',
   'meaning.prefix': 'Could mean: {text}.',
 
   // ornaments and text
