@@ -11,23 +11,33 @@ export const en: Record<Key, string> = {
 
   // start screen
   'start.lead':
-    "Build a crest for your family from lines of work, animals, nature, colors and symbols. Start from a blank sheet or take a template and change anything in it. When it's ready, download the crest as PNG, PDF or SVG.",
+    "Build your family's crest from pictures: pick the ones that speak to you and place them on the shield. When it's ready, download the crest as PNG, PDF or SVG.",
   'start.heading': 'Where shall we start?',
   'start.continue': 'Continue',
   'start.continueNote': 'The crest you started on this device',
   'start.blank': 'Blank sheet',
-  'start.blankNote': 'Full freedom: shield, symbols and ornaments go wherever you like',
+  'start.blankNote': 'Full editor: shield shape and colors, all symbols by theme, ornaments and captions',
+  'start.simple': 'Empty shield',
+  'start.simpleNote': 'Just pick the pictures that speak to you and place them on the shield',
+  'start.templates': 'Ready-made templates ({n})',
   'start.replaceNote': 'A new crest will replace the one saved on this device. To keep it, save the project to a file from the "File" menu.',
   'start.openFile': 'Open a project from a file',
   'start.about': 'About the site and the practice',
   'start.wipe': 'Erase my data',
 
+  // simple mode "Empty shield"
+  'simple.pane': 'Pictures',
+  'simple.pick': 'Pictures for the crest',
+  'simple.pickHint': 'Tap a picture and it appears on the shield.',
+  'simple.hint': "Pick the pictures that speak to you without thinking too long. To see what a symbol might mean, tap it on the crest.",
+  'simple.moveHint': 'Drag the symbol to move it. The corner of the frame resizes it, the circle on top rotates it.',
+
   // top bar
-  'header.brandTitle': 'Back to the template choice',
+  'header.brandTitle': 'Back to the start page',
   'header.familyLabel': 'Family name',
   'header.familyPlaceholder': 'Family name (for the PDF)',
   'header.file': 'File',
-  'header.new': 'New crest or template',
+  'header.new': 'New crest',
   'header.save': 'Save to a file',
   'header.open': 'Open from a file',
   'header.about': 'About',

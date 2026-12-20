@@ -1,5 +1,5 @@
-import { useMemo } from 'preact/hooks';
-import { emptyDoc } from '../model/doc.ts';
+import { useMemo, useState } from 'preact/hooks';
+import { emptyDoc, simpleDoc } from '../model/doc.ts';
 import { loadAuto } from '../model/serialize.ts';
 import { openDoc, setState } from '../model/store.ts';
 import { TEMPLATES } from '../model/templates.ts';
@@ -16,7 +16,10 @@ export function Start() {
     const d = loadAuto();
     return d && d.layers.length ? d : null;
   }, []);
-  const cards = useMemo(() => TEMPLATES.map((t) => ({ t, svg: renderCrest(t.make(), { prefix: `t-${t.id}-` }) })), []);
+  const [showTemplates, setShowTemplates] = useState(false);
+  // миниатюры шаблонов рисуются только когда список раскрыт
+  const cards = useMemo(() => (showTemplates ? TEMPLATES.map((t) => ({ t, svg: renderCrest(t.make(), { prefix: `t-${t.id}-` }) })) : []), [showTemplates]);
+  const simpleSvg = useMemo(() => renderCrest(simpleDoc(), { prefix: 'simple-' }), []);
   const savedSvg = useMemo(() => (saved ? renderCrest(saved, { prefix: 'saved-' }) : ''), [saved]);
 
   return (
@@ -40,19 +43,29 @@ export function Start() {
               <span>{t('start.continueNote')}</span>
             </button>
           )}
+          <button type="button" class="card-btn main" onClick={() => openDoc(simpleDoc())}>
+            <div class="thumb-box" dangerouslySetInnerHTML={{ __html: simpleSvg }} />
+            <b>{t('start.simple')}</b>
+            <span>{t('start.simpleNote')}</span>
+          </button>
           <button type="button" class="card-btn blank" onClick={() => openDoc(emptyDoc())}>
             <div class="thumb-box blank-box" aria-hidden="true"><span>+</span></div>
             <b>{t('start.blank')}</b>
             <span>{t('start.blankNote')}</span>
           </button>
-          {cards.map(({ t: tpl, svg }) => (
-            <button key={tpl.id} type="button" class="card-btn" onClick={() => openDoc(tpl.make())}>
-              <div class="thumb-box" dangerouslySetInnerHTML={{ __html: svg }} />
-              <b>{pick(tpl.name)}</b>
-              <span>{pick(tpl.description)}</span>
-            </button>
-          ))}
         </div>
+        <details class="templates" open={showTemplates} onToggle={(e) => setShowTemplates((e.currentTarget as HTMLDetailsElement).open)}>
+          <summary>{t('start.templates', { n: TEMPLATES.length })}</summary>
+          <div class="cards">
+            {cards.map(({ t: tpl, svg }) => (
+              <button key={tpl.id} type="button" class="card-btn" onClick={() => openDoc(tpl.make())}>
+                <div class="thumb-box" dangerouslySetInnerHTML={{ __html: svg }} />
+                <b>{pick(tpl.name)}</b>
+                <span>{pick(tpl.description)}</span>
+              </button>
+            ))}
+          </div>
+        </details>
         {saved && <p class="hint center">{t('start.replaceNote')}</p>}
       </section>
 

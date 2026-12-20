@@ -85,7 +85,9 @@ export function Canvas() {
       }
       return;
     }
-    const id = target.closest('[data-id]')?.getAttribute('data-id');
+    let id = target.closest('[data-id]')?.getAttribute('data-id');
+    // в простом режиме щит — это просто лист: его не выбирают и не двигают
+    if (id && st.doc.simple && findLayer(st.doc, id)?.kind === 'shield') id = null;
     if (!id) {
       select(null);
       gesture.current = null;

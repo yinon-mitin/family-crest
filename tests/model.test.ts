@@ -1,6 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { loadAll } from './helpers.ts';
-import { emptyDoc, makeOrnament, makeShield, makeSymbol } from '../src/model/doc.ts';
+import { emptyDoc, makeOrnament, makeShield, makeSymbol, SIMPLE_FIELD, simpleDoc } from '../src/model/doc.ts';
+import { BY_ICON } from '../src/data/catalog.ts';
+import { SIMPLE_SET } from '../src/data/simpleSet.ts';
+import type { ShieldLayer } from '../src/model/types.ts';
+import { distToEdge, inside, shieldPolys, symbolPolys } from './geom.ts';
 import { fromFile, parseDoc, toFile } from '../src/model/serialize.ts';
 import { TEMPLATES } from '../src/model/templates.ts';
 import { addSymbol, commit, deleteLayer, duplicateLayer, getState, moveLayer, openDoc, redo, undo, updateLayer } from '../src/model/store.ts';
@@ -144,5 +148,57 @@ describe('редактор: история и слои', () => {
     expect(now.kind === 'shield' && now.fields.length).toBe(4);
     updateLayer(sh.id, { division: 'pale' });
     expect((getState().doc.layers[0] as typeof sh).fields.length).toBe(2);
+  });
+});
+
+describe('простой режим «Пустой щит»', () => {
+  beforeEach(() => openDoc(simpleDoc()));
+
+  test('один заблокированный светлый щит без деления и фона', () => {
+    const doc = getState().doc;
+    expect(doc.simple).toBe(true);
+    expect(doc.background).toBeNull();
+    expect(doc.layers).toHaveLength(1);
+    const [sh] = doc.layers;
+    if (sh.kind !== 'shield') throw new Error('ожидался щит');
+    expect(sh.division).toBe('whole');
+    expect(sh.locked).toBe(true);
+    expect(sh.fields).toEqual([{ color: SIMPLE_FIELD, pattern: null, patternColor: '#ffffff' }]);
+  });
+
+  test('режим сохраняется в файле и автосохранении', () => {
+    const back = fromFile(toFile(getState().doc));
+    expect(back).toEqual(getState().doc);
+    expect(back!.simple).toBe(true);
+    expect(parseDoc({ layers: [], simple: 'да' })!.simple).toBeUndefined();
+  });
+
+  test('первый символ встаёт в центр щита, следующие рядом и не друг на друга', () => {
+    const sh = getState().doc.layers[0];
+    for (const icon of ['lion', 'oak', 'house', 'key', 'sun', 'owl', 'rose', 'anchor']) addSymbol(icon);
+    const sz = 200 * 0.85;
+    const syms = getState().doc.layers.filter((l) => l.kind === 'symbol');
+    expect(syms).toHaveLength(8);
+    expect(syms[0].x).toBe(sh.x);
+    expect(syms.every((s) => s.kind === 'symbol' && !s.slot)).toBe(true);
+    // ни одна пара не лежит почти друг на друге
+    for (const a of syms) for (const b of syms) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(sz * 0.7);
+  });
+
+  test('первые семь символов целиком внутри щита', () => {
+    const sh = getState().doc.layers[0] as ShieldLayer;
+    const shield = shieldPolys(sh);
+    for (let i = 0; i < 7; i++) addSymbol('lion');
+    const doc = getState().doc;
+    // зазор до края щита, как у символов в шаблонах: обводка и ореол
+    const bad = doc.layers.filter((l) => l.kind === 'symbol' && symbolPolys(l, doc).some((p) => p.some(([x, y]) => !inside(shield, x, y) || distToEdge(shield, x, y) < 12)));
+    expect(bad.map((l) => `${l.x},${l.y}`)).toEqual([]);
+  });
+
+  test('набор картинок: все есть в каталоге, без повторов, 50–90 штук', () => {
+    expect(SIMPLE_SET.filter((icon) => !BY_ICON[icon])).toEqual([]);
+    expect(new Set(SIMPLE_SET).size).toBe(SIMPLE_SET.length);
+    expect(SIMPLE_SET.length).toBeGreaterThanOrEqual(50);
+    expect(SIMPLE_SET.length).toBeLessThanOrEqual(90);
   });
 });

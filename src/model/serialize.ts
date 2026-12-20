@@ -122,6 +122,7 @@ export function parseDoc(v: unknown): CrestDoc | null {
     background: v.background == null ? null : hex(v.background, '#ffffff'),
     snap: bool(v.snap),
     layers,
+    ...(v.simple === true ? { simple: true } : {}),
   };
 }
 

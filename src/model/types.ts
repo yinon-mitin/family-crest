@@ -85,4 +85,6 @@ export interface CrestDoc {
   background: string | null;
   snap: boolean;
   layers: Layer[];
+  /** Простой режим «Пустой щит»: готовый щит и одна сетка картинок без категорий. */
+  simple?: boolean;
 }

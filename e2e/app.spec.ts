@@ -12,6 +12,17 @@ async function openBlank(page: Page) {
   await expect(page.locator('svg.canvas')).toBeVisible();
 }
 
+/** Шаблоны на стартовой странице спрятаны в раскрывающийся список. */
+async function openTemplates(page: Page) {
+  await page.locator('details.templates > summary').click();
+}
+
+async function openSimple(page: Page) {
+  await page.goto('./');
+  await page.getByRole('button', { name: /Пустой щит/ }).click();
+  await expect(page.locator('svg.canvas')).toBeVisible();
+}
+
 async function autosaved(page: Page) {
   await page.waitForTimeout(700);
   return page.evaluate(() => JSON.parse(localStorage.getItem('family-crest:autosave:v1') ?? 'null'));
@@ -30,6 +41,8 @@ test('стартовый экран: шаблоны открываются и р
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Герб семьи' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Классический щит/ })).toBeHidden(); // шаблоны свёрнуты
+  await openTemplates(page);
   for (const name of ['Классический щит', 'Четыре опоры', 'Две линии рода', 'Медальон', 'Дерево рода', 'Небо и море', 'Три поколения', 'Наш путь']) {
     await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
   }
@@ -126,6 +139,7 @@ test('никаких внешних запросов', async ({ page, baseURL })
     if (!u.startsWith(origin) && !u.startsWith('data:') && !u.startsWith('blob:')) external.push(u);
   });
   await page.goto('./');
+  await openTemplates(page);
   await page.getByRole('button', { name: /Медальон/ }).click();
   await page.waitForTimeout(500);
   expect(external).toEqual([]);
@@ -134,6 +148,7 @@ test('никаких внешних запросов', async ({ page, baseURL })
 test('экспорт в SVG, PNG и PDF', async ({ page }) => {
   test.skip(isMobile(page), 'экспорт проверяется на компьютере');
   await page.goto('./');
+  await openTemplates(page);
   await page.getByRole('button', { name: /Классический щит/ }).click();
   await page.getByPlaceholder('Название семьи (для PDF)').fill('Ивановы');
   // заметка попадёт в PDF
@@ -210,6 +225,7 @@ test('английский интерфейс: переключение, зап�
   await page.getByRole('button', { name: 'English' }).click();
 
   await expect(page.getByRole('heading', { name: 'Family crest' })).toBeVisible();
+  await openTemplates(page);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page).toHaveTitle('Family crest');
   for (const name of ['Classic shield', 'Four pillars', 'Two family lines', 'Medallion', 'Family tree', 'Sky and sea', 'Three generations', 'Our path']) {
@@ -221,6 +237,7 @@ test('английский интерфейс: переключение, зап�
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Family crest' })).toBeVisible();
 
+  await openTemplates(page);
   await page.getByRole('button', { name: /Classic shield/ }).click();
   await expect(page.locator('svg.canvas')).toBeVisible();
   await page.getByPlaceholder('Family name (for the PDF)').fill('Ivanov');
@@ -249,4 +266,65 @@ test('английский интерфейс: переключение, зап�
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await expect(page.getByPlaceholder('Название семьи (для PDF)')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('простой режим: пустой щит, одна сетка картинок без категорий, значение после нажатия на герб', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await openSimple(page);
+
+  // нет категорий, поиска, названия семьи и выбора цвета
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByLabel('Поиск символов')).toHaveCount(0);
+  await expect(page.getByPlaceholder('Название семьи (для PDF)')).toHaveCount(0);
+  await expect(page.getByText('Рабочие сферы')).toHaveCount(0);
+  const pics = page.getByRole('group', { name: 'Картинки для герба' }).getByRole('button');
+  expect(await pics.count()).toBeGreaterThanOrEqual(50);
+  // на экране нет названий, только картинки
+  expect(await pics.first().innerText()).toBe('');
+
+  // щит уже есть, его нельзя выделить
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(1);
+  const shieldBox = (await page.locator('svg.canvas [data-id]').first().boundingBox())!;
+  await page.mouse.click(shieldBox.x + 20, shieldBox.y + 40);
+  await expect(page.locator('svg.canvas [data-handle]')).toHaveCount(0);
+
+  // выбор картинок: символы появляются на гербе
+  await pics.nth(0).click();
+  await pics.nth(1).click();
+  await pics.nth(2).click();
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(4);
+  const saved = await autosaved(page);
+  expect(saved.simple).toBe(true);
+  expect(saved.layers.filter((l: { kind: string }) => l.kind === 'symbol')).toHaveLength(3);
+
+  // значение видно после нажатия на символ на гербе
+  if (isMobile(page)) await page.getByRole('button', { name: 'Картинки', exact: true }).click();
+  const first = page.locator('svg.canvas [data-id]').nth(1);
+  const b = (await first.boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(page.getByText(/Может означать/)).toBeVisible();
+
+  // удаление
+  await page.getByRole('button', { name: 'Удалить', exact: true }).click();
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(3);
+
+  // после перезагрузки «Продолжить» открывает тот же простой режим
+  await autosaved(page); // автосохранение откладывается на доли секунды
+  await page.reload();
+  await page.getByRole('button', { name: /Продолжить/ }).click();
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(3);
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('простой режим: PNG скачивается без выбора фона', async ({ page }) => {
+  test.skip(isMobile(page), 'экспорт проверяется на компьютере');
+  await openSimple(page);
+  await page.getByRole('group', { name: 'Картинки для герба' }).getByRole('button').first().click();
+  await page.getByRole('button', { name: 'Скачать', exact: true }).first().click();
+  await expect(page.getByLabel('Фон')).toHaveCount(0);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: 'Скачать', exact: true }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/\.png$/);
 });

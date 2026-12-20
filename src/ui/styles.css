@@ -637,6 +637,16 @@ input[type='range'] {
   height: 100%;
 }
 
+/* простой режим: только картинки, плитки крупнее, чтобы выбирать быстро и пальцем */
+.simple-picker {
+  padding-top: 4px;
+}
+
+.grid.symbols.simple {
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px;
+}
+
 .thumb {
   display: flex;
   flex-direction: column;
@@ -897,6 +907,38 @@ input[type='range'] {
   border-color: var(--gold);
 }
 
+/* главный вход: простой режим «Пустой щит» */
+.card-btn.main {
+  border-color: var(--navy);
+  box-shadow: 0 6px 20px rgba(31, 42, 68, 0.12);
+}
+
+.card-btn.main b {
+  color: var(--navy);
+}
+
+.templates {
+  margin-top: 22px;
+}
+
+.templates > summary {
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 14px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.templates > summary:hover {
+  border-color: var(--navy);
+  color: var(--navy);
+}
+
 .thumb-box {
   aspect-ratio: 1000 / 1200;
   border-radius: 8px;
@@ -1012,6 +1054,10 @@ input[type='range'] {
     border-top: 1px solid var(--line);
     background: #fff;
     padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .editor.simple .pane-tabs {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .pane-tabs button {

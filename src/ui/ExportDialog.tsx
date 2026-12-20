@@ -13,7 +13,7 @@ export function ExportDialog() {
   const doc = useStore((s) => s.doc);
   const [format, setFormat] = useState<Format>('png');
   const [size, setSize] = useState(2048);
-  const [bg, setBg] = useState<Background>(doc.background ? 'canvas' : 'transparent');
+  const [bg, setBg] = useState<Background>(doc.simple ? 'white' : doc.background ? 'canvas' : 'transparent');
   const [story, setStory] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -60,7 +60,7 @@ export function ExportDialog() {
           </select>
         </div>
       )}
-      {format !== 'pdf' && (
+      {format !== 'pdf' && !doc.simple && (
         <div class="field">
           <label class="field-label" for="bg">{t('export.background')}</label>
           <select id="bg" value={bg} onChange={(e) => setBg((e.target as HTMLSelectElement).value as Background)}>

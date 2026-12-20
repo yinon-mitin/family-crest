@@ -21,7 +21,15 @@ function AboutRu() {
         Это инструмент для размышления и разговора в группе, а не тест. Значения символов и цветов — возможные ассоциации; у каждого свои.
         Что значит символ для вас, решаете только вы.
       </p>
-      <h3>Как провести практику (для ведущего)</h3>
+      <h3>Два режима</h3>
+      <p>
+        <b>«Пустой щит»</b> — основной режим для сессии на 10–15 минут. Это цифровая версия аналогового упражнения с готовыми заготовками: щит уже есть, участник
+        выбирает из предложенных картинок то, что хочет положить на свой герб, и расставляет их. Без категорий, подписей, выбора цвета и фона: решения принимаются быстро,
+        по первому отклику. Значение символа показывается только после нажатия на него на гербе. Затем ведущий разбирает герб вместе с участником.
+        Набор картинок лежит в <code>src/data/simpleSet.ts</code> и может быть изменён.
+      </p>
+      <p><b>«Чистый лист»</b> и шаблоны — полный редактор: форма и цвета щита, все символы по темам, орнаменты, надписи и заметки.</p>
+      <h3>Как провести практику в полном редакторе (для ведущего)</h3>
       <ol>
         <li>Участники выбирают форму щита и цвета, думая о том, что для семьи защита и что значит дом.</li>
         <li>Добавляют 3–5 символов: сферы работы, животное, природу, ценность. Открытые вопросы есть на каждой вкладке, отвечать на них необязательно.</li>
@@ -59,7 +67,15 @@ function AboutEn() {
         It is a tool for reflection and conversation in a group, not a test. The meanings of symbols and colors are possible associations; everyone has their own.
         What a symbol means to you is for you alone to decide.
       </p>
-      <h3>How to run the practice (for facilitators)</h3>
+      <h3>Two modes</h3>
+      <p>
+        <b>"Empty shield"</b> is the main mode for a 10–15 minute session. It is a digital version of the paper exercise with ready-made blanks: the shield is already there,
+        and the participant picks from the offered pictures whatever they want to put on their crest and arranges it. No categories, captions, colors or background to choose:
+        decisions are made quickly, on first response. A symbol's meaning is shown only after tapping it on the crest. Then the facilitator goes through the crest with the participant.
+        The set of pictures is in <code>src/data/simpleSet.ts</code> and can be changed.
+      </p>
+      <p><b>"Blank sheet"</b> and the templates are the full editor: shield shape and colors, all symbols by theme, ornaments, captions and notes.</p>
+      <h3>How to run the practice in the full editor (for facilitators)</h3>
       <ol>
         <li>Participants choose a shield shape and colors, thinking about what protection means for the family and what home means.</li>
         <li>They add 3–5 symbols: lines of work, an animal, nature, a value. Open questions are on every tab; answering them is optional.</li>

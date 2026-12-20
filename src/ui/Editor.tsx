@@ -9,11 +9,17 @@ import { ExportDialog } from './ExportDialog.tsx';
 import { Header, StageBar } from './Header.tsx';
 import { LayersPanel } from './LayersPanel.tsx';
 import { PropsPanel } from './PropsPanel.tsx';
+import { SimplePicker, SimpleProps } from './SimplePicker.tsx';
 
 const PANES: { id: Pane; label: () => string }[] = [
   { id: 'add', label: () => t('editor.add') },
   { id: 'props', label: () => t('editor.props') },
   { id: 'layers', label: () => t('editor.layers') },
+];
+
+const SIMPLE_PANES: { id: Pane; label: () => string }[] = [
+  { id: 'add', label: () => t('simple.pane') },
+  { id: 'props', label: () => t('editor.props') },
 ];
 
 function useShortcuts() {
@@ -60,14 +66,13 @@ export function Editor() {
   const pane = useStore((s) => s.pane);
   const dialog = useStore((s) => s.dialog);
   const toast = useStore((s) => s.toast);
+  const simple = useStore((s) => !!s.doc.simple);
   useShortcuts();
   return (
-    <div class="editor" data-pane={pane}>
+    <div class={simple ? 'editor simple' : 'editor'} data-pane={pane}>
       <Header />
       <main class="workspace">
-        <aside class="left">
-          <AddPanel />
-        </aside>
+        <aside class="left">{simple ? <SimplePicker /> : <AddPanel />}</aside>
         <section class="stage" aria-label={t('editor.stage')}>
           <StageBar />
           <div class="canvas-wrap">
@@ -75,12 +80,18 @@ export function Editor() {
           </div>
         </section>
         <aside class="right">
-          <PropsPanel />
-          <LayersPanel />
+          {simple ? (
+            <SimpleProps />
+          ) : (
+            <>
+              <PropsPanel />
+              <LayersPanel />
+            </>
+          )}
         </aside>
       </main>
       <nav class="pane-tabs" aria-label={t('editor.panes')}>
-        {PANES.map((p) => (
+        {(simple ? SIMPLE_PANES : PANES).map((p) => (
           <button key={p.id} type="button" class={pane === p.id ? 'on' : ''} aria-pressed={pane === p.id} onClick={() => setState({ pane: p.id })}>
             {p.label()}
           </button>

@@ -23,7 +23,22 @@ export const newId = (): string => `l${Date.now().toString(36)}${(counter++).toS
 
 export const emptyDoc = (): CrestDoc => ({ version: 1, family: '', background: null, snap: false, layers: [] });
 
-const base = () => ({ id: newId(), x: CANVAS_W / 2, y: CANVAS_H / 2, scale: 1, rotation: 0, flipX: false, hidden: false, locked: false, note: '' });
+/** Цвет пустого щита в простом режиме: светлый и нейтральный, чтобы не подсказывать настроение. */
+export const SIMPLE_FIELD = '#e9e6df';
+export const SIMPLE_SYMBOL_SCALE = 0.85;
+
+/** Простой режим: один готовый щит, который нельзя сдвинуть или перекрасить. */
+export function simpleDoc(): CrestDoc {
+  const shield = makeShield('heater', 'whole', {
+    y: 590,
+    scale: 1.15,
+    locked: true,
+    fields: [{ color: SIMPLE_FIELD, pattern: null, patternColor: '#ffffff' }],
+  });
+  return { ...emptyDoc(), simple: true, layers: [shield] };
+}
+
+const base = () =>({ id: newId(), x: CANVAS_W / 2, y: CANVAS_H / 2, scale: 1, rotation: 0, flipX: false, hidden: false, locked: false, note: '' });
 
 export function makeShield(shape: ShapeId = 'heater', division: DivisionId = 'whole', over: Partial<ShieldLayer> = {}): ShieldLayer {
   return {

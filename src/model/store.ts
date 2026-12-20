@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { CrestDoc, Layer, OrnamentId, ShieldLayer, SymbolLayer, TextLayer } from './types.ts';
-import { detachSymbol, emptyDoc, findLayer, freeSlot, makeOrnament, makeShield, makeSymbol, makeText, newId } from './doc.ts';
+import { detachSymbol, emptyDoc, findLayer, freeSlot, makeOrnament, makeShield, makeSymbol, makeText, newId, SIMPLE_SYMBOL_SCALE, SYMBOL_BASE } from './doc.ts';
+import { inside, flatten } from '../render/pathgeom.ts';
+import { CANVAS_H, CANVAS_W } from './types.ts';
 import { loadAuto, saveAuto } from './serialize.ts';
 import { ORNAMENTS } from '../render/ornaments.ts';
-import { defaultFields } from '../render/shields.ts';
+import { defaultFields, SHAPES } from '../render/shields.ts';
 import { t } from '../i18n/index.ts';
 
 export type Pane = 'add' | 'props' | 'layers';
@@ -203,6 +205,10 @@ export function addShield(): void {
 
 export function addSymbol(icon: string): void {
   const doc = state.doc;
+  if (doc.simple) {
+    addLayer(makeSymbol(icon, ...simpleSpot(doc), { scale: SIMPLE_SYMBOL_SCALE }));
+    return;
+  }
   const free = doc.snap ? freeSlot(doc) : null;
   if (free) {
     addLayer(makeSymbol(icon, 0, 0, { slot: { shield: free.shield.id, field: free.field } }));
@@ -211,6 +217,38 @@ export function addSymbol(icon: string): void {
   const n = doc.layers.filter((l) => l.kind === 'symbol').length;
   const dx = ((n % 5) - 2) * 36;
   addLayer(makeSymbol(icon, 500 + dx, 560 + dx * 0.4));
+}
+
+/**
+ * Простой режим: куда лечь новому символу. Первый встаёт в центр щита, следующие — в ближайшие
+ * к центру свободные места, где символ целиком помещается в щит. Если места не осталось,
+ * символы ложатся поверх друг друга по спирали: участник всё равно может двигать их сам.
+ */
+export function simpleSpot(doc: CrestDoc): [number, number] {
+  const sh = doc.layers.find((l): l is ShieldLayer => l.kind === 'shield');
+  const cx = sh?.x ?? CANVAS_W / 2;
+  const cy = (sh?.y ?? CANVAS_H / 2) - 30 * (sh?.scale ?? 1);
+  const taken = doc.layers.filter((l): l is SymbolLayer => l.kind === 'symbol');
+  if (!sh) return [cx, cy];
+  const polys = flatten(SHAPES[sh.shape].d).map((poly) => poly.map(([x, y]): [number, number] => [sh.x + x * sh.scale, sh.y + y * sh.scale]));
+  const half = (SYMBOL_BASE * SIMPLE_SYMBOL_SCALE) / 2 + 14;
+  const fits = (x: number, y: number) =>
+    Array.from({ length: 12 }, (_, k) => [x + half * Math.cos((k * Math.PI) / 6), y + half * Math.sin((k * Math.PI) / 6)] as const).every(([px, py]) => inside(polys, px, py));
+  const step = SYMBOL_BASE * SIMPLE_SYMBOL_SCALE * 0.9;
+  const spots: [number, number][] = [];
+  for (let gy = -6; gy <= 6; gy++) {
+    for (let gx = -4; gx <= 4; gx++) {
+      // смещение каждого второго ряда даёт плотную укладку
+      const x = cx + (gx + (gy % 2 ? 0.5 : 0)) * step;
+      const y = cy + gy * step * 0.87;
+      if (fits(x, y)) spots.push([Math.round(x), Math.round(y)]);
+    }
+  }
+  spots.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
+  const free = spots.find(([x, y]) => taken.every((l) => Math.hypot(l.x - x, l.y - y) > step * 0.8));
+  if (free) return free;
+  const a = taken.length * 2.4;
+  return [Math.round(cx + 120 * Math.cos(a)), Math.round(cy + 120 * Math.sin(a))];
 }
 
 export function replaceSymbol(id: string, icon: string): void {
