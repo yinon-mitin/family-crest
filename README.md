@@ -8,13 +8,14 @@ The interface is available in **Russian** (default) and **English**. Switch with
 
 ## Features
 
-- **Empty shield (main, simple mode):** a digital version of the paper exercise with ready-made blanks. The shield is already there (one light field, nothing to choose), and there is one grid of about 75 pictures with no categories, no search and no captions, so the choice is quick and intuitive. A symbol's possible meaning is shown only after tapping it on the crest. No family name field, no background, no ornaments. Pictures can be tapped (they take the nearest free place on the shield) or dragged onto the shield, with a mouse or a finger (on a phone, hold a picture briefly, otherwise the gesture scrolls the grid). Colors are optional and folded away: the shield color and the color of the selected symbol. Meant for a 10–15 minute session followed by a conversation with the facilitator. The picture set is `src/data/simpleSet.ts`.
+- **Empty shield (main, simple mode):** a digital version of the paper exercise with ready-made blanks. The shield is already there (one light field, nothing to choose), and there is one grid of pictures with no categories, no search and no captions, so the choice is quick and intuitive. The whole catalog is shuffled for each new shield and split into 4 equal groups with every theme in each; "Show other pictures" moves to the next group (`src/model/pictures.ts`). Symbol meanings are not shown, and the PDF is a single page with the crest. No family name field, no background, no ornaments. Pictures can be tapped (they take the nearest free place on the shield) or dragged onto the shield, with a mouse or a finger (on a phone, hold a picture briefly, otherwise the gesture scrolls the grid). Colors and a motto on a ribbon under the shield are optional and folded away. Meant for a 10–15 minute session followed by a conversation with the facilitator.
 - **Full editor:** a blank sheet with complete freedom, or one of 8 templates (folded under "Ready-made templates" on the start page). A template is an ordinary crest: everything in it can be changed or deleted.
 - **Shield:** 8 shapes, 9 divisions into fields, 8 patterns, 12 colors (7 classic heraldic tinctures) and a custom color.
 - **Catalog:** about 270 symbols in four categories (work, animals, nature, symbols) with search by name and meaning. Plus 12 ornaments (wreaths, crown, ribbon, rays, rings, frame, flourishes, stars, tree of life) and captions (straight, on an arc, on a banner).
 - **Snapping to fields:** a template symbol sits in a field of the shield and re-fits itself when the shape or division changes, always staying inside its field. Dragging detaches a symbol; "Return to a field" snaps it back.
 - **Controls:** drag, size and rotation handles, two-finger pinch, sliders and keyboard (arrows, `+`/`-`, `Delete`, `Ctrl+Z`/`Ctrl+Y`, `Ctrl+D`). Layers: order, hide, lock, copy.
 - **For the practice:** meanings of symbols and colors, reflection questions on every tab, a "why did I choose this" note on every element, and a story of the crest on the second part of the PDF.
+- **Share:** the "Share" button on the top bar shows a QR code that opens the same crest on another device. The crest is written into the link itself (after `#`, which is never sent to a server), so no database is needed.
 - **Privacy:** everything stays in the browser. No server, no analytics, no external requests. The crest is autosaved on the device; "Erase my data" wipes it all (important on a shared computer). A project can also be saved to a `.json` file and opened later.
 
 ## How it works
@@ -38,7 +39,7 @@ Symbols are fitted to shield fields (`fitField` in `src/render/shields.ts`): the
 All content lives apart from the code. Russian is the source language; English sits next to it.
 
 - `src/data/catalog.ts` — symbols with their names and meanings (an icon is given by its game-icons.net id; the build fails if there is no such icon);
-- `src/data/simpleSet.ts` — the pictures of the simple mode, in display order (ids from the catalog; a test checks that each exists and that the set has 50–90 pictures);
+- `src/model/pictures.ts` — the pictures of the simple mode: how the catalog is shuffled and split into groups;
 - `src/data/tinctures.ts` — colors and their meanings;
 - `src/data/prompts.ts` — reflection questions;
 - `src/model/templates.ts` — templates (names, descriptions and captions are given in both languages);

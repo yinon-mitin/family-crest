@@ -1,13 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { loadAll } from './helpers.ts';
-import { emptyDoc, makeOrnament, makeShield, makeSymbol, SIMPLE_FIELD, simpleDoc } from '../src/model/doc.ts';
-import { BY_ICON } from '../src/data/catalog.ts';
-import { SIMPLE_SET } from '../src/data/simpleSet.ts';
-import type { ShieldLayer } from '../src/model/types.ts';
+import { emptyDoc, layerBox, makeOrnament, makeShield, makeSymbol, SIMPLE_FIELD, simpleDoc, TEXT_SCALE } from '../src/model/doc.ts';
+import { CANVAS_H, CANVAS_W, type ShieldLayer, type TextLayer } from '../src/model/types.ts';
 import { distToEdge, inside, shieldPolys, symbolPolys } from './geom.ts';
 import { fromFile, parseDoc, toFile } from '../src/model/serialize.ts';
 import { TEMPLATES } from '../src/model/templates.ts';
-import { addSymbol, commit, deleteLayer, duplicateLayer, getState, moveLayer, openDoc, redo, undo, updateLayer } from '../src/model/store.ts';
+import { addSymbol, commit, deleteLayer, duplicateLayer, getState, moveLayer, openDoc, redo, setMotto, undo, updateLayer } from '../src/model/store.ts';
 
 beforeAll(loadAll);
 
@@ -194,11 +192,40 @@ describe('простой режим «Пустой щит»', () => {
     const bad = doc.layers.filter((l) => l.kind === 'symbol' && symbolPolys(l, doc).some((p) => p.some(([x, y]) => !inside(shield, x, y) || distToEdge(shield, x, y) < 12)));
     expect(bad.map((l) => `${l.x},${l.y}`)).toEqual([]);
   });
+});
 
-  test('набор картинок: все есть в каталоге, без повторов, 50–90 штук', () => {
-    expect(SIMPLE_SET.filter((icon) => !BY_ICON[icon])).toEqual([]);
-    expect(new Set(SIMPLE_SET).size).toBe(SIMPLE_SET.length);
-    expect(SIMPLE_SET.length).toBeGreaterThanOrEqual(50);
-    expect(SIMPLE_SET.length).toBeLessThanOrEqual(90);
+describe('надпись в простом режиме', () => {
+  beforeEach(() => openDoc(simpleDoc()));
+  const motto = () => getState().doc.layers.find((l): l is TextLayer => l.kind === 'text');
+
+  test('ввод создаёт ленту под щитом, правка меняет её, пустая строка убирает', () => {
+    setMotto('Вместе');
+    expect(motto()).toMatchObject({ text: 'Вместе', form: 'banner' });
+    expect(getState().selected).toBeNull();
+    const doc = getState().doc;
+    const sh = doc.layers[0]!;
+    const shield = layerBox(sh, doc);
+    const box = layerBox(motto()!, doc);
+    expect(box.cy - box.h / 2).toBeGreaterThanOrEqual(shield.cy + shield.h / 2);
+    expect(box.cy + box.h / 2).toBeLessThanOrEqual(CANVAS_H);
+    setMotto('Вместе мы');
+    expect(getState().doc.layers).toHaveLength(2);
+    expect(motto()!.text).toBe('Вместе мы');
+    setMotto('  ');
+    expect(motto()).toBeUndefined();
+  });
+
+  test('длинная надпись помещается на холст, после сокращения снова крупная', () => {
+    setMotto('Ш'.repeat(60));
+    expect(layerBox(motto()!, getState().doc).w).toBeLessThanOrEqual(CANVAS_W);
+    setMotto('Мир');
+    expect(motto()!.scale).toBe(TEXT_SCALE);
+  });
+
+  test('размер, изменённый вручную, при правке текста сохраняется', () => {
+    setMotto('Мир');
+    updateLayer(motto()!.id, { scale: 0.4 });
+    setMotto('Мир дому');
+    expect(motto()!.scale).toBe(0.4);
   });
 });

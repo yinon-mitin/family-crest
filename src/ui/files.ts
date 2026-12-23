@@ -1,6 +1,7 @@
 import { download, fileName } from '../export/download.ts';
 import { clearAuto, fromFile, toFile } from '../model/serialize.ts';
 import { emptyDoc } from '../model/doc.ts';
+import { clearPictureSet } from '../model/pictures.ts';
 import { t } from '../i18n/index.ts';
 import { getState, openDoc, toast } from '../model/store.ts';
 
@@ -35,6 +36,7 @@ export function pickFile(): void {
 export function wipe(): boolean {
   if (!window.confirm(t('file.wipeConfirm'))) return false;
   clearAuto();
+  clearPictureSet();
   openDoc(emptyDoc());
   return true;
 }

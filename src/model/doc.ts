@@ -193,3 +193,13 @@ export function detachSymbol(l: SymbolLayer, doc: CrestDoc): SymbolLayer {
 export function attachSymbol(l: SymbolLayer, shield: ShieldLayer, field: number): SymbolLayer {
   return { ...l, slot: { shield: shield.id, field }, scale: 1, rotation: 0, flipX: false };
 }
+
+// ---------- надпись в простом режиме ----------
+
+/** Наибольшая ширина ленты: с небольшими полями по краям холста. */
+const MOTTO_MAX_W = 940;
+
+/** Размер ленты под щитом: обычный, а для длинной надписи меньше, чтобы она помещалась. */
+export function mottoScale(l: TextLayer): number {
+  return Math.min(TEXT_SCALE, MOTTO_MAX_W / textBox(l).w);
+}

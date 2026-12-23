@@ -29,11 +29,16 @@ export function Header() {
           <button type="button" onClick={goStart}>{t('header.new')}</button>
           <button type="button" onClick={saveFile}>{t('header.save')}</button>
           <button type="button" onClick={pickFile}>{t('header.open')}</button>
-          <button type="button" onClick={() => setState({ dialog: 'share' })}>{t('header.share')}</button>
           <button type="button" onClick={() => setState({ dialog: 'about' })}>{t('header.about')}</button>
           <button type="button" class="danger" onClick={() => void wipe()}>{t('header.wipe')}</button>
         </div>
       </details>
+      <button type="button" class="btn share-btn" aria-label={t('header.share')} title={t('header.share')} onClick={() => setState({ dialog: 'share' })}>
+        <span>{t('header.share')}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8" />
+        </svg>
+      </button>
       <button type="button" class="btn primary" onClick={() => setState({ dialog: 'export' })}>{t('header.download')}</button>
     </header>
   );

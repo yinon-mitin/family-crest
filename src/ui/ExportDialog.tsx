@@ -25,7 +25,8 @@ export function ExportDialog() {
     try {
       if (format === 'svg') download(exportSvg(doc, bg), fileName(doc, 'svg'));
       else if (format === 'png') download(await exportPng(doc, size, bg), fileName(doc, 'png', `-${size}`));
-      else download(await exportPdf(doc, story), fileName(doc, 'pdf'));
+      // в простом режиме толкования не показываются, поэтому и в PDF только герб
+      else download(await exportPdf(doc, story && !doc.simple), fileName(doc, 'pdf'));
       toast(t('export.done'));
       close();
     } catch (e) {
@@ -70,13 +71,13 @@ export function ExportDialog() {
           </select>
         </div>
       )}
-      {format === 'pdf' && (
+      {format === 'pdf' && !doc.simple && (
         <label class="check">
           <input type="checkbox" checked={story} onChange={(e) => setStory((e.target as HTMLInputElement).checked)} />
           <span>{t('export.story')}</span>
         </label>
       )}
-      {format === 'pdf' && <p class="hint">{t('export.pdfHint')}</p>}
+      {format === 'pdf' && <p class="hint">{t(doc.simple ? 'export.pdfHintSimple' : 'export.pdfHint')}</p>}
       {format === 'svg' && <p class="hint">{t('export.svgHint')}</p>}
       {error && <p class="warn" role="alert">{error}</p>}
       <div class="row end">

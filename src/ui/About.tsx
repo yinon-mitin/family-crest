@@ -24,9 +24,9 @@ function AboutRu() {
       <h3>Два режима</h3>
       <p>
         <b>«Пустой щит»</b> — основной режим для сессии на 10–15 минут. Это цифровая версия аналогового упражнения с готовыми заготовками: щит уже есть, участник
-        выбирает из предложенных картинок то, что хочет положить на свой герб, и расставляет их. Без категорий, подписей, выбора цвета и фона: решения принимаются быстро,
-        по первому отклику. Значение символа показывается только после нажатия на него на гербе. Затем ведущий разбирает герб вместе с участником.
-        Набор картинок лежит в <code>src/data/simpleSet.ts</code> и может быть изменён.
+        выбирает из предложенных картинок то, что хочет положить на свой герб, и расставляет их. Без категорий, подписей и фона: решения принимаются быстро,
+        по первому отклику. Картинки разделены на четыре набора, у каждого участника свои: кнопка «Обновить список» показывает следующий. По желанию можно
+        изменить цвета и добавить надпись. Значения символов не показываются, в PDF только герб. Затем ведущий разбирает герб вместе с участником.
       </p>
       <p><b>«Чистый лист»</b> и шаблоны — полный редактор: форма и цвета щита, все символы по темам, орнаменты, надписи и заметки.</p>
       <h3>Как провести практику в полном редакторе (для ведущего)</h3>
@@ -70,9 +70,9 @@ function AboutEn() {
       <h3>Two modes</h3>
       <p>
         <b>"Empty shield"</b> is the main mode for a 10–15 minute session. It is a digital version of the paper exercise with ready-made blanks: the shield is already there,
-        and the participant picks from the offered pictures whatever they want to put on their crest and arranges it. No categories, captions, colors or background to choose:
-        decisions are made quickly, on first response. A symbol's meaning is shown only after tapping it on the crest. Then the facilitator goes through the crest with the participant.
-        The set of pictures is in <code>src/data/simpleSet.ts</code> and can be changed.
+        and the participant picks from the offered pictures whatever they want to put on their crest and arranges it. No categories, captions or background to choose:
+        decisions are made quickly, on first response. The pictures are split into four sets, different for every participant: "Show other pictures" opens the next one.
+        Colors and a motto are optional. Symbol meanings are not shown, and the PDF holds only the crest. Then the facilitator goes through the crest with the participant.
       </p>
       <p><b>"Blank sheet"</b> and the templates are the full editor: shield shape and colors, all symbols by theme, ornaments, captions and notes.</p>
       <h3>How to run the practice in the full editor (for facilitators)</h3>

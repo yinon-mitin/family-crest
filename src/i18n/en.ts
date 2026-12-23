@@ -33,6 +33,9 @@ export const en: Record<Key, string> = {
   'simple.symbolColor': 'Symbol color',
   'simple.hint': "Pick the pictures that speak to you without thinking too long.",
   'simple.moveHint': 'Drag the symbol to move it. The corner of the frame resizes it, the circle on top rotates it.',
+  'simple.refresh': 'Show other pictures',
+  'simple.group': '{n} of {total}',
+  'simple.motto': 'Caption or motto',
 
   // top bar
   'header.brandTitle': 'Back to the start page',
@@ -93,8 +96,8 @@ export const en: Record<Key, string> = {
   'catalog.found': 'Found: {n}',
   'catalog.empty': 'Nothing found. Try another word.',
   'catalog.infoDefault': 'Click a symbol to add it to the crest. Its meaning will appear here, and later in the properties.',
-  'header.share': 'Continue on phone (QR)',
-  'share.title': 'Continue on another device',
+  'header.share': 'Share',
+  'share.title': 'Share the crest',
   'share.hint': 'Point your phone camera at the QR code: the crest opens on the site exactly as it is, with the same symbols and colors.',
   'share.privacy': 'The crest data is stored entirely inside the link and is never sent anywhere: nothing is kept on a server. Do not post the QR code if you do not want others to see it.',
   'share.copy': 'Copy link',
@@ -211,6 +214,7 @@ export const en: Record<Key, string> = {
   'export.bgWhite': 'White',
   'export.bgCanvas': 'Canvas color',
   'export.story': 'Add the story of the crest: symbol meanings and your notes',
+  'export.pdfHintSimple': 'One A4 page with the crest.',
   'export.pdfHint':
     'A4 pages: the crest on the first page, then the story. Text in the PDF is stored as outlines, so it cannot be selected, but it looks the same everywhere.',
   'export.svgHint': 'A vector file can be enlarged without losing quality and opened in graphics editors.',

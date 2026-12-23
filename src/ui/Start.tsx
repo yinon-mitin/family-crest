@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { emptyDoc, simpleDoc } from '../model/doc.ts';
+import { newPictureSet } from '../model/pictures.ts';
 import { loadAuto } from '../model/serialize.ts';
 import { openDoc, setState } from '../model/store.ts';
 import { TEMPLATES } from '../model/templates.ts';
@@ -22,6 +23,11 @@ export function Start() {
   const simpleSvg = useMemo(() => renderCrest(simpleDoc(), { prefix: 'simple-' }), []);
   const savedSvg = useMemo(() => (saved ? renderCrest(saved, { prefix: 'saved-' }) : ''), [saved]);
 
+  const startSimple = () => {
+    newPictureSet(); // новый щит — новый порядок картинок, это важно на общем компьютере
+    openDoc(simpleDoc());
+  };
+
   return (
     <div class="start">
       <div class="start-top">
@@ -43,7 +49,7 @@ export function Start() {
               <span>{t('start.continueNote')}</span>
             </button>
           )}
-          <button type="button" class="card-btn main" onClick={() => openDoc(simpleDoc())}>
+          <button type="button" class="card-btn main" onClick={startSimple}>
             <div class="thumb-box" dangerouslySetInnerHTML={{ __html: simpleSvg }} />
             <b>{t('start.simple')}</b>
             <span>{t('start.simpleNote')}</span>

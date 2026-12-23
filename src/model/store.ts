@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { CrestDoc, Layer, OrnamentId, ShieldLayer, SymbolLayer, TextLayer } from './types.ts';
-import { detachSymbol, emptyDoc, findLayer, freeSlot, makeOrnament, makeShield, makeSymbol, makeText, newId, SIMPLE_SYMBOL_SCALE, SYMBOL_BASE } from './doc.ts';
+import { detachSymbol, emptyDoc, findLayer, freeSlot, makeOrnament, mottoScale, makeShield, makeSymbol, makeText, newId, SIMPLE_SYMBOL_SCALE, SYMBOL_BASE, TEXT_SCALE } from './doc.ts';
 import { inside, flatten } from '../render/pathgeom.ts';
 import { CANVAS_H, CANVAS_W } from './types.ts';
 import { loadAuto, saveAuto } from './serialize.ts';
@@ -266,6 +266,22 @@ export function addText(text = t('text.default')): void {
 
 export function updateText(id: string, patch: Partial<TextLayer>, key = ''): void {
   updateLayer(id, patch, key);
+}
+
+/** Простой режим: одна надпись на ленте под щитом. Пустая строка убирает её. */
+export function setMotto(text: string): void {
+  const current = state.doc.layers.find((l): l is TextLayer => l.kind === 'text');
+  if (!text.trim()) {
+    if (!current) return;
+    commit((doc) => ({ ...doc, layers: doc.layers.filter((l) => l.id !== current.id) }), 'motto');
+    if (state.selected === current.id) setState({ selected: null });
+    return;
+  }
+  const next: TextLayer = current ? { ...current, text } : makeText(text);
+  // размер подбирается заново, только если его не меняли вручную
+  const auto = !current || current.scale === mottoScale(current);
+  next.scale = auto ? mottoScale(next) : Math.min(next.scale, mottoScale({ ...next, scale: TEXT_SCALE }));
+  commit((doc) => ({ ...doc, layers: current ? doc.layers.map((l) => (l.id === current.id ? next : l)) : [...doc.layers, next] }), 'motto');
 }
 
 export function toast(message: string): void {

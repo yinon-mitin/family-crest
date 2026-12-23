@@ -1,23 +1,40 @@
-import { useEffect, useRef } from 'preact/hooks';
-import { SIMPLE_SET } from '../data/simpleSet.ts';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { symbolInfo } from '../i18n/data.ts';
 import { t } from '../i18n/index.ts';
 import { findLayer } from '../model/doc.ts';
-import type { ShieldLayer } from '../model/types.ts';
-import { addSymbol, deleteLayer, updateLayer, useStore } from '../model/store.ts';
+import { currentPictureSet, GROUP_COUNT, nextPictureSet, pictureGroups } from '../model/pictures.ts';
+import type { ShieldLayer, TextLayer } from '../model/types.ts';
+import { textBox } from '../render/text.ts';
+import { addSymbol, deleteLayer, setMotto, updateLayer, useStore } from '../model/store.ts';
 import { ColorField, SymbolThumb } from './common.tsx';
 import { guardScroll, startPictureDrag } from './dragdrop.ts';
 import { layerTitle } from './names.ts';
 
-/** Простой режим: одна сетка картинок без категорий, поиска и подписей. Нажатие кладёт картинку на щит. */
+/**
+ * Простой режим: одна сетка картинок без категорий, поиска и подписей. Нажатие кладёт картинку на щит.
+ * Показана одна из нескольких групп, «Обновить список» листает их по кругу.
+ */
 export function SimplePicker() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => (ref.current ? guardScroll(ref.current) : undefined), []);
+  const [set, setSet] = useState(currentPictureSet);
+  const groups = useMemo(() => pictureGroups(set.seed), [set.seed]);
+  const refresh = () => {
+    setSet(nextPictureSet());
+    ref.current?.parentElement?.scrollTo({ top: 0 });
+  };
   return (
     <div class="panel simple-picker" ref={ref}>
       <p class="hint">{t('simple.pickHint')}</p>
+      <div class="refresh">
+        <button type="button" class="btn" onClick={refresh}>
+          <span aria-hidden="true">↻ </span>
+          {t('simple.refresh')}
+        </button>
+        <span class="hint">{t('simple.group', { n: set.group + 1, total: GROUP_COUNT })}</span>
+      </div>
       <div class="grid symbols simple" role="group" aria-label={t('simple.pick')}>
-        {SIMPLE_SET.map((icon) => (
+        {groups[set.group]!.map((icon) => (
           // название остаётся только для экранного диктора, на экране — одна картинка
           <button
             key={icon}
@@ -37,9 +54,9 @@ export function SimplePicker() {
 }
 
 /** Необязательные цвета: свёрнуты, по умолчанию щит светлый, а символ золотой. */
-function Optional({ title, children }: { title: string; children: preact.ComponentChildren }) {
+function Optional({ title, open, children }: { title: string; open?: boolean; children: preact.ComponentChildren }) {
   return (
-    <details class="optional">
+    <details class="optional" open={open}>
       <summary>{title}</summary>
       <div class="optional-body">{children}</div>
     </details>
@@ -58,31 +75,48 @@ function ShieldColor() {
   );
 }
 
+/** Необязательная надпись на ленте под щитом. */
+function Motto({ open }: { open: boolean }) {
+  const doc = useStore((s) => s.doc);
+  const motto = doc.layers.find((l): l is TextLayer => l.kind === 'text');
+  const missing = motto ? textBox(motto).missing : [];
+  const label = t('simple.motto');
+  return (
+    <Optional title={label} open={open || undefined}>
+      <input type="text" aria-label={label} maxLength={60} placeholder={t('text.placeholder')} value={motto?.text ?? ''} onInput={(e) => setMotto((e.target as HTMLInputElement).value)} />
+      {missing.length > 0 && <p class="warn">{t('label.missing', { chars: missing.join(' ') })}</p>}
+    </Optional>
+  );
+}
+
 /** Простой режим: без толкований символов — только интуитивный выбор. */
 export function SimpleProps() {
   const doc = useStore((s) => s.doc);
   const id = useStore((s) => s.selected);
   const l = findLayer(doc, id);
-  if (!l || l.kind !== 'symbol') {
-    return (
-      <div class="panel props-panel">
-        <p class="hint">{t('simple.hint')}</p>
-        <ShieldColor />
-      </div>
-    );
-  }
+  const symbol = l?.kind === 'symbol' ? l : null;
+  const text = l?.kind === 'text' ? l : null;
+  const chosen = symbol ?? text;
   const label = t('simple.symbolColor');
+  // блоки не переставляются, поэтому поле надписи не теряет фокус, когда меняется выбранный слой
   return (
     <div class="panel props-panel">
-      <div class="props-head">
-        <h2>{layerTitle(l)}</h2>
-      </div>
-      <p class="hint">{t('simple.moveHint')}</p>
-      <Optional title={label}>
-        <ColorField label={label} value={l.color} onChange={(v) => v && updateLayer(l.id, { color: v }, 'symbolColor')} />
-      </Optional>
+      {chosen && (
+        <div class="props-head">
+          <h2>{layerTitle(chosen)}</h2>
+        </div>
+      )}
+      <p class="hint">{t(chosen ? 'simple.moveHint' : 'simple.hint')}</p>
+      {symbol && (
+        <Optional title={label}>
+          <ColorField label={label} value={symbol.color} onChange={(v) => v && updateLayer(symbol.id, { color: v }, 'symbolColor')} />
+        </Optional>
+      )}
       <ShieldColor />
-      <button type="button" class="btn danger" onClick={() => deleteLayer(l.id)}>{t('props.delete')}</button>
+      <Motto open={!!text} />
+      {chosen && (
+        <button type="button" class="btn danger" onClick={() => deleteLayer(chosen.id)}>{t('props.delete')}</button>
+      )}
     </div>
   );
 }

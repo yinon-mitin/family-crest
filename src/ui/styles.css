@@ -348,6 +348,18 @@ input[type='range'] {
   min-height: 38px;
 }
 
+/* на тёмной панели белые кнопки с тёмной подписью */
+.topbar .btn:not(.primary) {
+  color: var(--ink);
+}
+
+/* на телефоне вместо слова «Поделиться» значок */
+.share-btn svg {
+  display: none;
+  width: 20px;
+  height: 20px;
+}
+
 .lang-switch {
   display: inline-flex;
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -640,6 +652,24 @@ input[type='range'] {
 /* простой режим: только картинки, плитки крупнее, чтобы выбирать быстро и пальцем */
 .simple-picker {
   padding-top: 4px;
+}
+
+/* кнопка остаётся на виду, когда список прокручен */
+.refresh {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  background: var(--panel);
+}
+
+.refresh .hint {
+  margin: 0;
+  white-space: nowrap;
 }
 
 .grid.symbols.simple {
@@ -996,12 +1026,25 @@ input[type='range'] {
     font-size: 20px;
   }
 
+  .topbar .btn {
+    padding-inline: 10px;
+  }
+
+  .share-btn span {
+    display: none;
+  }
+
+  .share-btn svg {
+    display: block;
+  }
+
   .brand span {
     display: none;
   }
 
   .family {
     flex: 1;
+    min-width: 0;
     max-width: none;
     margin-left: 0;
   }
@@ -1185,4 +1228,16 @@ body.dragging-pic .canvas {
 .qr svg {
   width: 100%;
   height: auto;
+}
+
+/* узкий телефон: название семьи уходит на вторую строку, чтобы кнопки помещались в одну */
+@media (max-width: 480px) {
+  .topbar label.family {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .topbar .lang-switch {
+    margin-left: auto;
+  }
 }

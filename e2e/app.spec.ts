@@ -325,7 +325,7 @@ test('простой режим: PNG скачивается без выбора 
   await openSimple(page);
   await page.getByRole('group', { name: 'Картинки для герба' }).getByRole('button').first().click();
   await page.getByRole('button', { name: 'Скачать', exact: true }).first().click();
-  await expect(page.getByLabel('Фон')).toHaveCount(0);
+  await expect(page.getByLabel('Фон', { exact: true })).toHaveCount(0); // «Фонарь» среди картинок не в счёт
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: 'Скачать', exact: true }).click()]);
   expect(dl.suggestedFilename()).toMatch(/\.png$/);
 });
@@ -423,8 +423,7 @@ test('QR-код: герб переходит на другое устройст�
   await autosaved(page);
   const before = await autosaved(page);
 
-  await page.getByText('Файл', { exact: true }).click();
-  await page.getByRole('button', { name: /Продолжить на телефоне/ }).click();
+  await page.getByRole('button', { name: 'Поделиться', exact: true }).click();
   await expect(page.getByRole('img', { name: 'QR-код со ссылкой на герб' })).toBeVisible();
   await page.getByRole('button', { name: 'Скопировать ссылку' }).click();
   const url = await page.evaluate(() => navigator.clipboard.readText());
@@ -445,4 +444,102 @@ test('QR-код: герб переходит на другое устройст�
   );
   await phone.close();
   expect(errors).toEqual([]);
+});
+
+test('«Поделиться» — кнопка на верхней панели в обоих редакторах', async ({ page }) => {
+  for (const open of [openSimple, openBlank]) {
+    await open(page);
+    await page.locator('header.topbar').getByRole('button', { name: 'Поделиться', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Отмена' }).click();
+    // кнопка не выезжает за край экрана
+    const box = (await page.locator('header.topbar').getByRole('button', { name: 'Поделиться', exact: true }).boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    // подпись видна на кнопке, а панель на телефоне остаётся в одну строку
+    const share = page.locator('header.topbar').getByRole('button', { name: 'Поделиться', exact: true });
+    const look = await share.evaluate((el) => ({ ink: getComputedStyle(el).color, paper: getComputedStyle(el).backgroundColor }));
+    expect(look.ink).not.toBe(look.paper);
+    for (const width of isMobile(page) ? [412, 360] : [1360]) {
+      await page.setViewportSize({ width, height: 800 });
+      const rows = await page.locator('header.topbar').locator('button.btn, summary.btn').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+      expect(Math.max(...rows) - Math.min(...rows), `${width}px`).toBeLessThan(10);
+      // поле названия семьи (в полном редакторе) не сжато кнопками
+      const family = page.getByPlaceholder('Название семьи (для PDF)');
+      if (await family.count()) expect((await family.boundingBox())!.width, `${width}px`).toBeGreaterThan(180);
+    }
+    await page.getByText('Файл', { exact: true }).click();
+    await expect(page.locator('.menu-list').getByRole('button', { name: /Поделиться|QR/ })).toHaveCount(0);
+  }
+});
+
+test('простой режим: PDF из одной страницы, без галочки про значения', async ({ page }) => {
+  test.skip(isMobile(page), 'экспорт проверяется на компьютере');
+  await openSimple(page);
+  await page.getByRole('group', { name: 'Картинки для герба' }).getByRole('button').first().click();
+  await page.getByRole('button', { name: 'Скачать', exact: true }).first().click();
+  await page.getByRole('radio', { name: /PDF/ }).click();
+  await expect(page.getByRole('dialog').getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByRole('dialog').getByText(/значения|рассказ/)).toHaveCount(0);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: 'Скачать', exact: true }).click()]);
+  const path = join(mkdtempSync(join(tmpdir(), 'gerb-')), 'g.pdf');
+  await dl.saveAs(path);
+  expect(execFileSync('pdfinfo', [path]).toString()).toMatch(/Pages:\s+1/);
+});
+
+test('простой режим: «Обновить список» листает четыре группы, перезагрузка сохраняет порядок, новый щит перемешивает', async ({ page }) => {
+  await openSimple(page);
+  const pics = page.getByRole('group', { name: 'Картинки для герба' }).getByRole('button');
+  // сравниваем по контуру: у двух разных картинок («Перо») одинаковое название
+  const names = () => pics.evaluateAll((els) => els.map((e) => e.querySelector('path')!.getAttribute('d')));
+  const refresh = page.getByRole('button', { name: 'Обновить список' });
+  const first = await names();
+  expect(first.length).toBeGreaterThanOrEqual(60);
+  await pics.first().click();
+
+  const seen = new Set(first);
+  for (let i = 2; i <= 4; i++) {
+    await refresh.click();
+    await expect(page.getByText(`${i} из 4`)).toBeVisible();
+    for (const n of await names()) seen.add(n);
+  }
+  expect(seen.size).toBe(first.length * 4); // группы не пересекаются
+  await refresh.click();
+  expect(await names()).toEqual(first);
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(2); // картинка на щите осталась
+
+  // после прокрутки кнопка остаётся на виду
+  await page.locator('.left').evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(refresh).toBeInViewport();
+  await refresh.click();
+  expect(await page.locator('.left').evaluate((el) => el.scrollTop)).toBe(0);
+  const second = await names();
+
+  await autosaved(page);
+  await page.reload();
+  await page.getByRole('button', { name: /Продолжить/ }).click();
+  expect(await names()).toEqual(second);
+
+  await page.reload();
+  await page.getByRole('button', { name: /Пустой щит/ }).click();
+  await expect(page.getByText('1 из 4')).toBeVisible();
+  expect(await names()).not.toEqual(first);
+});
+
+test('простой режим: надпись свёрнута, появляется на щите и убирается', async ({ page }) => {
+  await openSimple(page);
+  if (isMobile(page)) await page.getByRole('button', { name: 'Свойства', exact: true }).click();
+  const input = page.getByRole('textbox', { name: 'Надпись или девиз' });
+  await expect(input).toBeHidden();
+  await page.locator('details.optional > summary', { hasText: 'Надпись или девиз' }).click();
+  await input.pressSequentially('Мы вместе');
+  await expect(input).toBeFocused();
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(2);
+  expect((await autosaved(page)).layers[1]).toMatchObject({ kind: 'text', text: 'Мы вместе' });
+
+  // нажатие на ленту открывает поле с текстом и кнопку удаления
+  const ribbon = (await page.locator('svg.canvas [data-id]').nth(1).boundingBox())!;
+  await page.mouse.click(ribbon.x + ribbon.width / 2, ribbon.y + ribbon.height / 2);
+  await expect(input).toHaveValue('Мы вместе');
+  await input.fill('');
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(1);
 });

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { loadAll } from './helpers.ts';
 import { simpleDoc, makeSymbol } from '../src/model/doc.ts';
-import { SIMPLE_SET } from '../src/data/simpleSet.ts';
+import { CATALOG } from '../src/data/catalog.ts';
 import { TEMPLATES } from '../src/model/templates.ts';
 import { decodeDoc, encodeDoc, makeShareLink, payloadFromHash, qrSvg } from '../src/model/share.ts';
 import { parseDoc } from '../src/model/serialize.ts';
@@ -15,7 +15,7 @@ const strip = (d: CrestDoc) => JSON.stringify(d, (k, v) => (k === 'id' || k === 
 describe('передача герба по ссылке', () => {
   test('простой герб проходит туда и обратно без потерь', async () => {
     const doc = simpleDoc();
-    doc.layers.push(makeSymbol(SIMPLE_SET[0]!, 300, 400), makeSymbol(SIMPLE_SET[3]!, 300, 400));
+    doc.layers.push(makeSymbol(CATALOG[0]!.icon, 300, 400), makeSymbol(CATALOG[3]!.icon, 300, 400));
     const back = (await decodeDoc(await encodeDoc(doc)))!;
     expect(strip(back)).toBe(strip(parseDoc(doc)!));
     expect(back.simple).toBe(true);
@@ -42,7 +42,7 @@ describe('передача герба по ссылке', () => {
 
   test('слишком длинные заметки отбрасываются, а герб остаётся', async () => {
     const doc = simpleDoc();
-    for (let i = 0; i < 6; i++) doc.layers.push({ ...makeSymbol(SIMPLE_SET[i]!, 300, 400), note: Array.from({ length: 1000 }, () => String.fromCharCode(0x410 + Math.floor(Math.random() * 60))).join('') });
+    for (let i = 0; i < 6; i++) doc.layers.push({ ...makeSymbol(CATALOG[i]!.icon, 300, 400), note: Array.from({ length: 1000 }, () => String.fromCharCode(0x410 + Math.floor(Math.random() * 60))).join('') });
     const link = await makeShareLink(doc, { origin: 'https://x.github.io', pathname: '/family-crest/' }, 'ru');
     expect(link.notesDropped).toBe(true);
     expect(link.tooLong).toBe(false);
