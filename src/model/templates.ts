@@ -72,7 +72,7 @@ export const TEMPLATES: Template[] = [
         shape: 'heater',
         division: 'quarterly',
         fields: [f(BLUE), f(SILVER), f(GREEN), f(RED)],
-        symbols: [['open-book', GOLD], ['lion', BLUE], ['oak', GOLD], ['house', GOLD]],
+        symbols: [['open-book', GOLD], ['bear-head', BLUE], ['oak', GOLD], ['house', GOLD]],
         y: 623,
         extra: () => [makeOrnament('stars', { y: 113 }), makeText(tx('Наши опоры', 'Our pillars'), { y: 1063, bannerColor: BLUE })],
       }),
@@ -110,7 +110,7 @@ export const TEMPLATES: Template[] = [
         shape: 'round',
         division: 'whole',
         fields: [f(GREEN, 'dots', '#3f9a5f')],
-        symbols: [['sun', GOLD]],
+        symbols: [['shaking-hands', GOLD]],
         behind: [makeOrnament('ringDouble', { scale: 0.88 })],
         extra: () => [
           makeText(tx('Семья', 'Family'), { form: 'arcUp', y: 233, radius: 372, color: '#7d1a1f', scale: 0.62 }),

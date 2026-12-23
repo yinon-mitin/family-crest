@@ -12,6 +12,8 @@ export interface ShapeDef {
   /** Насколько поля и символы сдвигаются к центру у фигур с узкими краями. */
   inset: number;
   sizeK: number;
+  /** Высота горизонтальной черты при делении на четыре части; по умолчанию середина. */
+  line?: number;
 }
 
 const ellipse = (rx: number, ry: number): string =>
@@ -21,19 +23,19 @@ export const SHAPES: Record<ShapeId, ShapeDef> = {
   heater: {
     name: 'Классический',
     d: 'M-300,-360H300V-60C300,150 160,290 0,360C-160,290 -300,150 -300,-60Z',
-    w: 300, h: 360, inset: 1, sizeK: 1,
+    w: 300, h: 360, inset: 1, sizeK: 1, line: -60,
   },
   french: {
     name: 'Закруглённый',
     d: 'M-290,-350H290V30A290,330 0 0 1 -290,30Z',
-    w: 290, h: 340, inset: 1, sizeK: 1,
+    w: 290, h: 340, inset: 1, sizeK: 1, line: -50,
   },
   round: { name: 'Круглый', d: ellipse(320, 320), w: 320, h: 320, inset: 0.82, sizeK: 0.9 },
   oval: { name: 'Овальный', d: ellipse(285, 360), w: 285, h: 360, inset: 0.84, sizeK: 0.9 },
   kite: {
     name: 'Рыцарский',
     d: 'M-270,-330C-120,-385 120,-385 270,-330C310,-100 230,170 0,370C-230,170 -310,-100 -270,-330Z',
-    w: 290, h: 350, inset: 0.92, sizeK: 0.95,
+    w: 290, h: 350, inset: 0.92, sizeK: 0.95, line: -60,
   },
   lozenge: {
     name: 'Ромб',
@@ -43,7 +45,7 @@ export const SHAPES: Record<ShapeId, ShapeDef> = {
   notched: {
     name: 'С вырезом',
     d: 'M-300,-350H-90Q0,-285 90,-350H300V-40C300,150 150,290 0,360C-150,290 -300,150 -300,-40Z',
-    w: 300, h: 355, inset: 1, sizeK: 1,
+    w: 300, h: 355, inset: 1, sizeK: 1, line: -55,
   },
   hexagon: {
     name: 'Шестиугольный',
@@ -64,7 +66,7 @@ export interface FieldDef {
 export interface DivisionDef {
   name: string;
   count: number;
-  fields(W: number, H: number): FieldDef[];
+  fields(W: number, H: number, line: number, inset: number): FieldDef[];
 }
 
 const B = 2000;
@@ -88,8 +90,8 @@ export const DIVISIONS: Record<DivisionId, DivisionDef> = {
     name: 'Горизонтально',
     count: 2,
     fields: () => [
-      { d: poly([[-B, -B], [B, -B], [B, 0], [-B, 0]]), ax: 0, ay: -0.5, k: 0.95 },
-      { d: poly([[-B, 0], [B, 0], [B, B], [-B, B]]), ax: 0, ay: 0.42, k: 0.8 },
+      { d: poly([[-B, -B], [B, -B], [B, 0], [-B, 0]]), ax: 0, ay: -0.48, k: 0.68 },
+      { d: poly([[-B, 0], [B, 0], [B, B], [-B, B]]), ax: 0, ay: 0.48, k: 0.68 },
     ],
   },
   bend: {
@@ -111,12 +113,17 @@ export const DIVISIONS: Record<DivisionId, DivisionDef> = {
   quarterly: {
     name: 'Четыре части',
     count: 4,
-    fields: () => [
-      { d: poly([[-B, -B], [0, -B], [0, 0], [-B, 0]]), ax: -0.5, ay: -0.5, k: 0.82 },
-      { d: poly([[0, -B], [B, -B], [B, 0], [0, 0]]), ax: 0.5, ay: -0.5, k: 0.82 },
-      { d: poly([[-B, 0], [0, 0], [0, B], [-B, B]]), ax: -0.46, ay: 0.38, k: 0.66 },
-      { d: poly([[0, 0], [B, 0], [B, B], [0, B]]), ax: 0.46, ay: 0.38, k: 0.66 },
-    ],
+    fields: (_W, H, line, inset) => {
+      // значки стоят посередине половин по ширине; нижний ряд зеркален верхнему относительно черты
+      const top = line < 0 ? (line - H) / 2 : (-H * inset) / 2;
+      const cell = (sx: number, y: number, x0: number, y0: number, x1: number, y1: number): FieldDef => ({ d: poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]), ax: 0.5 * sx, ay: y / (H * inset), k: 0.5 });
+      return [
+        cell(-1, top, -B, -B, 0, line),
+        cell(1, top, 0, -B, B, line),
+        cell(-1, 2 * line - top, -B, line, 0, B),
+        cell(1, 2 * line - top, 0, line, B, B),
+      ];
+    },
   },
   chevron: {
     name: 'Стропило',
@@ -142,10 +149,10 @@ export const DIVISIONS: Record<DivisionId, DivisionDef> = {
   fess3: {
     name: 'Три пояса',
     count: 3,
-    fields: (_W, H) => [
-      { d: poly([[-B, -B], [B, -B], [B, -H / 3], [-B, -H / 3]]), ax: 0, ay: -0.67, k: 0.7 },
-      { d: poly([[-B, -H / 3], [B, -H / 3], [B, H / 3], [-B, H / 3]]), ax: 0, ay: 0, k: 0.7 },
-      { d: poly([[-B, H / 3], [B, H / 3], [B, B], [-B, B]]), ax: 0, ay: 0.62, k: 0.52 },
+    fields: (_W, H, _line, inset) => [
+      { d: poly([[-B, -B], [B, -B], [B, -H / 3], [-B, -H / 3]]), ax: 0, ay: -0.61 / inset, k: 0.46 },
+      { d: poly([[-B, -H / 3], [B, -H / 3], [B, H / 3], [-B, H / 3]]), ax: 0, ay: 0, k: 0.46 },
+      { d: poly([[-B, H / 3], [B, H / 3], [B, B], [-B, B]]), ax: 0, ay: 0.61 / inset, k: 0.46 },
     ],
   },
 };
@@ -211,7 +218,8 @@ function clearanceOf(shape: ShapeId): Clearance {
   return (clearances[shape] = c);
 }
 
-function fitField(shape: ShapeId, field: FieldGeometry, single: boolean): FieldGeometry {
+/** Отвечает, помещается ли квадрат значка с половиной стороны `half` внутри щита и поля. */
+function fitter(shape: ShapeId, field: FieldGeometry, single: boolean) {
   const cl = clearanceOf(shape);
   const fp = single ? null : flatten(field.d);
   const { cols, rows } = cl;
@@ -236,6 +244,26 @@ function fitField(shape: ShapeId, field: FieldGeometry, single: boolean): FieldG
     const w = cols + 1;
     return sum[j1 * w + i1] - sum[j0 * w + i1] - sum[j1 * w + i0] + sum[j0 * w + i0] === (i1 - i0) * (j1 - j0);
   };
+  return { fits, cl };
+}
+
+/**
+ * Сетка четвертей: значки вместе уменьшаются, пока все не поместятся. На узких фигурах колонки
+ * сдвигаются к оси, чтобы значки не мельчали.
+ */
+function fitGrid(shape: ShapeId, wishes: FieldGeometry[]): FieldGeometry[] | null {
+  const tests = wishes.map((w) => ({ w, fits: fitter(shape, w, false).fits }));
+  for (const k of SIZE_STEPS) {
+    const size = wishes[0]!.size * k;
+    for (const column of [1, 0.92, 0.84, 0.76, 0.68])
+      if (tests.every(({ w, fits }) => fits(w.x * column, w.y, size * INK_HALF))) return wishes.map((w) => ({ ...w, x: w.x * column, size }));
+  }
+  return null;
+}
+
+function fitField(shape: ShapeId, field: FieldGeometry, single: boolean): FieldGeometry {
+  const { fits, cl } = fitter(shape, field, single);
+  const { cols, rows } = cl;
 
   // Поле на оси щита остаётся на оси: сетка симметрична, поэтому сдвиг к нулю не нарушает посадку.
   const centered = (g: FieldGeometry): FieldGeometry => (field.x === 0 ? { ...g, x: 0 } : g);
@@ -272,11 +300,6 @@ function align(shape: ShapeId, division: DivisionId, fields: FieldGeometry[]): F
   if (!PEERS.includes(division)) return fields;
   const size = Math.min(...fields.map((f) => f.size));
   const same = fields.map((f) => ({ ...f, size }));
-  if (division === 'quarterly') {
-    // колонки по самым тесным (обычно нижним) четвертям: ближе к оси значок помещается везде
-    const x = Math.min(...same.map((f) => Math.abs(f.x)));
-    return same.map((f) => ({ ...f, x: Math.sign(f.x) * x }));
-  }
   if (division === 'bend' || division === 'bendSinister') {
     // пара по диагонали симметрична относительно центра; место задаёт более тесное нижнее поле
     const [top, bottom] = same;
@@ -292,14 +315,11 @@ export function shieldFields(shape: ShapeId, division: DivisionId): FieldGeometr
   if (hit) return hit;
   const s = SHAPES[shape];
   const def = DIVISIONS[division];
-  const fields = align(
-    shape,
-    division,
-    def.fields(s.w, s.h).map((f) => {
-      const wish: FieldGeometry = { d: f.d, x: f.ax * s.w * s.inset, y: f.ay * s.h * s.inset, size: f.k * s.w * s.sizeK };
-      return fitField(shape, wish, def.count === 1);
-    }),
-  );
+  const wishes = def
+    .fields(s.w, s.h, s.line ?? 0, s.inset)
+    .map((f): FieldGeometry => ({ d: f.d, x: f.ax * s.w * s.inset, y: f.ay * s.h * s.inset, size: f.k * s.w * s.sizeK }));
+  const grid = division === 'quarterly' ? fitGrid(shape, wishes) : null;
+  const fields = grid ?? align(shape, division, wishes.map((w) => fitField(shape, w, def.count === 1)));
   fitted.set(key, fields);
   return fields;
 }

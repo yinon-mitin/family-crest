@@ -250,6 +250,18 @@ describe('поля щитов', () => {
     expect(bad).toEqual([]);
   });
 
+  test('значки в частях щита не мельчат ни на одной форме', () => {
+    const bad: string[] = [];
+    // не меньше трёх четвертей задуманного размера (доли ширины щита)
+    const wish = { fess: 0.68, fess3: 0.46, quarterly: 0.5 };
+    for (const shape of shapes)
+      for (const div of ['fess', 'fess3', 'quarterly'] as const) {
+        const size = shieldFields(shape, div)[0]!.size;
+        if (size < 0.75 * wish[div] * SHAPES[shape].w * SHAPES[shape].sizeK) bad.push(`${shape}/${div}: ${size | 0}`);
+      }
+    expect(bad).toEqual([]);
+  });
+
   test('привязанный значок остаётся внутри при повороте и отражении щита', () => {
     const sh = { ...TEMPLATES[1].make().layers[0] } as ShieldLayer;
     const [x, y] = shieldToWorld({ ...sh, flipX: true, rotation: 0 }, 100, 0);
@@ -257,3 +269,43 @@ describe('поля щитов', () => {
     expect(y).toBe(sh.y);
   });
 });
+
+describe('пропорции значков в шаблонах', () => {
+  const template = (id: string) => TEMPLATES.find((t) => t.id === id)!.make();
+  /** Центры значков относительно центра щита. */
+  const places = (id: string) => {
+    const doc = template(id);
+    const sh = shieldOf(doc);
+    return doc.layers
+      .filter((l): l is SymbolLayer => l.kind === 'symbol' && !!l.slot)
+      .map((l) => {
+        const r = resolveSymbol(l, doc);
+        return { x: r.x - sh.x, y: r.y - sh.y, size: r.size };
+      });
+  };
+
+  test('«Четыре опоры»: значок посередине своей четверти, поля вокруг равные', () => {
+    const [a, b, c, d] = places('quarters') as [ReturnType<typeof places>[number], ReturnType<typeof places>[number], ReturnType<typeof places>[number], ReturnType<typeof places>[number]];
+    const { w, h } = SHAPES.heater;
+    expect([a.x, b.x, c.x, d.x]).toEqual([-w / 2, w / 2, -w / 2, w / 2]);
+    // горизонтальная черта стоит так, что верхние четверти квадратные
+    const line = -h + w;
+    const half = a.size / 2;
+    const gaps = [a.y - half - -h, line - (a.y + half), c.y - half - line, w / 2 - half];
+    for (const g of gaps) expect(g).toBeCloseTo(gaps[0]!, 0);
+  });
+
+  test('два пояса расставлены зеркально относительно черты, три — через равные промежутки', () => {
+    const [sun, anchor] = places('sun-sea');
+    expect(sun!.y).toBeCloseTo(-anchor!.y, 0);
+    const [top, middle, bottom] = places('generations');
+    expect(middle!.y).toBeCloseTo(0, 0);
+    expect(top!.y).toBeCloseTo(-bottom!.y, 0);
+  });
+
+  test('на баннере и в соседних шаблонах значки не повторяются', () => {
+    const used = ['quarters', 'tree', 'classic', 'sun-sea', 'medallion'].flatMap((id) => template(id).layers.flatMap((l) => (l.kind === 'symbol' ? [l.symbol] : [])));
+    expect(used.filter((icon, i) => used.indexOf(icon) !== i)).toEqual([]);
+  });
+});
+
