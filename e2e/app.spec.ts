@@ -605,3 +605,22 @@ test('элемент, целиком вытащенный за край холс
   expect([after.x, after.y]).toEqual([before.x, before.y]);
 });
 
+test('окно закрывается по Escape сразу, как только появилось', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('button', { name: 'О сайте' })).toBeVisible();
+  // клавиша приходит в тот же миг, когда окно появилось на странице
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        new MutationObserver((_, observer) => {
+          if (!document.querySelector('[role="dialog"]')) return;
+          observer.disconnect();
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+          resolve();
+        }).observe(document.body, { childList: true, subtree: true });
+        [...document.querySelectorAll('button')].find((b) => b.textContent!.includes('О сайте'))!.click();
+      }),
+  );
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
