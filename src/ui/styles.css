@@ -1240,4 +1240,23 @@ body.dragging-pic .canvas {
   .topbar .lang-switch {
     margin-left: auto;
   }
+
+  /* запас на широкие системные шрифты: отступы меньше, пустая распорка не нужна */
+  .topbar {
+    column-gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .topbar span.family {
+    display: none;
+  }
+
+  .topbar .btn {
+    padding-inline: 8px;
+  }
+
+  .topbar .lang-switch button {
+    min-width: 32px;
+    padding: 0 6px;
+  }
 }

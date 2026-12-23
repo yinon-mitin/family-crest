@@ -459,6 +459,8 @@ test('«Поделиться» — кнопка на верхней панели
     const share = page.locator('header.topbar').getByRole('button', { name: 'Поделиться', exact: true });
     const look = await share.evaluate((el) => ({ ink: getComputedStyle(el).color, paper: getComputedStyle(el).backgroundColor }));
     expect(look.ink).not.toBe(look.paper);
+    // системные шрифты на телефонах и на сервере сборки шире: разрядка даёт тот же запас на любой машине
+    if (isMobile(page)) await page.addStyleTag({ content: '.topbar .btn { letter-spacing: 0.1em }' });
     for (const width of isMobile(page) ? [412, 360] : [1360]) {
       await page.setViewportSize({ width, height: 800 });
       const rows = await page.locator('header.topbar').locator('button.btn, summary.btn').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
