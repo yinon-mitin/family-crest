@@ -22,6 +22,8 @@ export interface State {
   /** Нажатие на символ в каталоге заменяет выбранный символ, а не добавляет новый. */
   replace: boolean;
   toast: string | null;
+  /** Браузер готов установить сайт как приложение. */
+  installable: boolean;
   dialog: 'about' | 'export' | 'newdoc' | 'share' | null;
 }
 
@@ -36,6 +38,7 @@ let state: State = {
   replace: false,
   toast: null,
   dialog: null,
+  installable: false,
 };
 
 const listeners = new Set<() => void>();

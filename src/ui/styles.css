@@ -1,18 +1,56 @@
 :root {
+  /* --navy: цвет выделения и значков; --primary: заливка главных кнопок; --bar: верхняя панель */
   --navy: #1f2a44;
-  --navy-2: #2d3b5e;
+  --primary: #1f2a44;
+  --primary-hover: #2d3b5e;
+  --bar: #1f2a44;
   --gold: #e0b44c;
+  /* лист под гербом одинаков в обеих темах, чтобы герб выглядел как в скачанном файле */
   --paper: #f4efe2;
   --bg: #f8f6f0;
   --panel: #ffffff;
+  --field: #ffffff;
+  --soft: #fcfbf7;
+  --hover: #f6f1e0;
+  --selected: #f0ecdc;
+  --tint: #f3eedd;
+  --info: #fbf8ee;
   --ink: #23232b;
   --muted: #62626e;
   --line: #ddd6c4;
   --accent: #2c5aa0;
   --danger: #b3282d;
+  --warn-bg: #fbe9e7;
+  --warn-ink: #7d1a1f;
   --radius: 10px;
   --serif: 'Cormorant', 'PT Serif', Georgia, serif;
   color-scheme: light;
+}
+
+/* тёмная тема включается вместе с тёмной темой устройства */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --navy: #c3d0f4;
+    --primary: #3d5a9e;
+    --primary-hover: #4a6bb8;
+    --bar: #0f1219;
+    --bg: #15171e;
+    --panel: #1c1f28;
+    --field: #262a36;
+    --soft: #222531;
+    --hover: #30364a;
+    --selected: #353d57;
+    --tint: #2a2c36;
+    --info: #232631;
+    --ink: #ebe9e2;
+    --muted: #a9a9b6;
+    --line: #3b4051;
+    --accent: #93b4f5;
+    --danger: #ff8f88;
+    --warn-bg: #43211f;
+    --warn-ink: #ffc9c4;
+    color-scheme: dark;
+  }
 }
 
 * {
@@ -87,7 +125,7 @@ a {
   padding: 6px 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--field);
   font-weight: 600;
   list-style: none;
   white-space: nowrap;
@@ -98,13 +136,13 @@ a {
 }
 
 .btn.primary {
-  background: var(--navy);
-  border-color: var(--navy);
+  background: var(--primary);
+  border-color: var(--primary);
   color: #fff;
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: var(--navy-2);
+  background: var(--primary-hover);
 }
 
 .btn.danger,
@@ -122,7 +160,7 @@ button.danger {
 }
 
 .mini:hover {
-  background: #efeadb;
+  background: var(--hover);
 }
 
 input[type='text'],
@@ -134,7 +172,7 @@ textarea {
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--field);
 }
 
 textarea {
@@ -214,8 +252,8 @@ input[type='range'] {
   margin: 8px 0;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #fbe9e7;
-  color: #7d1a1f;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
   font-size: 13px;
 }
 
@@ -231,7 +269,7 @@ input[type='range'] {
   flex: 1;
   min-height: 40px;
   border: 0;
-  background: #fff;
+  background: var(--field);
   font-weight: 600;
   display: flex;
   flex-direction: column;
@@ -246,7 +284,7 @@ input[type='range'] {
 }
 
 .segmented button.on {
-  background: var(--navy);
+  background: var(--primary);
   color: #fff;
 }
 
@@ -267,7 +305,7 @@ input[type='range'] {
   width: 30px;
   height: 30px;
   padding: 0;
-  border: 2px solid #fff;
+  border: 2px solid var(--panel);
   border-radius: 50%;
   box-shadow: 0 0 0 1px #b9b2a0;
 }
@@ -277,7 +315,7 @@ input[type='range'] {
 }
 
 .swatch.none {
-  background: linear-gradient(135deg, #fff 45%, var(--danger) 45% 55%, #fff 55%);
+  background: linear-gradient(135deg, var(--field) 45%, var(--danger) 45% 55%, var(--field) 55%);
 }
 
 .swatch.custom {
@@ -308,7 +346,7 @@ input[type='range'] {
   align-items: center;
   gap: 10px;
   padding: 8px 14px;
-  background: var(--navy);
+  background: var(--bar);
   color: #fff;
 }
 
@@ -381,7 +419,7 @@ input[type='range'] {
 
 .lang-switch button.on {
   background: var(--gold);
-  color: var(--navy);
+  color: #1f2a44;
 }
 
 .lang-switch.light {
@@ -416,7 +454,7 @@ input[type='range'] {
   padding: 6px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fff;
+  background: var(--field);
   color: var(--ink);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
 }
@@ -433,7 +471,7 @@ input[type='range'] {
 }
 
 .menu-list button:hover {
-  background: #f2eee1;
+  background: var(--hover);
 }
 
 /* ---------- рабочая область ---------- */
@@ -502,13 +540,13 @@ input[type='range'] {
 
 .canvas .overlay rect:not(.handle),
 .canvas .overlay line {
-  stroke: var(--accent);
+  stroke: #2c5aa0;
   fill: none;
 }
 
 .canvas .overlay .handle {
   fill: #fff;
-  stroke: var(--accent);
+  stroke: #2c5aa0;
 }
 
 .canvas .overlay .hit {
@@ -551,7 +589,7 @@ input[type='range'] {
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #fcfbf7;
+  background: var(--soft);
 }
 
 .card-title {
@@ -577,14 +615,14 @@ input[type='range'] {
   padding: 4px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--field);
   font-size: 14px;
   font-weight: 600;
 }
 
 .tabs button.on {
-  background: var(--navy);
-  border-color: var(--navy);
+  background: var(--primary);
+  border-color: var(--primary);
   color: #fff;
 }
 
@@ -596,7 +634,7 @@ input[type='range'] {
   margin: 8px 0 4px;
   padding: 8px 12px;
   border-radius: var(--radius);
-  background: #f3eedd;
+  background: var(--tint);
 }
 
 .prompts summary {
@@ -635,13 +673,13 @@ input[type='range'] {
   padding: 6px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--field);
   color: var(--navy);
 }
 
 .sym:hover {
   border-color: var(--navy);
-  background: #f6f1e0;
+  background: var(--hover);
 }
 
 .sym svg {
@@ -685,7 +723,7 @@ input[type='range'] {
   padding: 8px 4px 6px;
   border: 2px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--field);
   color: var(--navy);
   font-size: 12px;
   line-height: 1.2;
@@ -699,11 +737,14 @@ input[type='range'] {
 
 .thumb.on {
   border-color: var(--navy);
-  background: #f0ecdc;
+  background: var(--selected);
 }
 
 .grid.ornaments .thumb svg {
   height: 70px;
+  /* орнаменты рисуются своими цветами, им нужен светлый лист и в тёмной теме */
+  border-radius: 6px;
+  background: var(--paper);
 }
 
 .infobar {
@@ -715,7 +756,7 @@ input[type='range'] {
   margin: 10px -14px -18px;
   padding: 10px 14px;
   border-top: 1px solid var(--line);
-  background: #fbf8ee;
+  background: var(--info);
   font-size: 13px;
   min-height: 62px;
 }
@@ -740,7 +781,7 @@ input[type='range'] {
   margin: 6px 0 0;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #f3eedd;
+  background: var(--tint);
   font-size: 13px;
 }
 
@@ -756,12 +797,12 @@ input[type='range'] {
   border: 1px solid var(--line);
   border-radius: 8px;
   margin: 4px 0;
-  background: #fff;
+  background: var(--field);
 }
 
 .layers li.on {
   border-color: var(--navy);
-  background: #f0ecdc;
+  background: var(--selected);
 }
 
 .layers li.off .name {
@@ -816,7 +857,7 @@ input[type='range'] {
   display: flex;
   flex-direction: column;
   border-radius: 14px;
-  background: #fff;
+  background: var(--panel);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
 }
 
@@ -858,7 +899,7 @@ input[type='range'] {
   max-width: calc(100vw - 32px);
   padding: 10px 16px;
   border-radius: 10px;
-  background: var(--navy);
+  background: var(--primary);
   color: #fff;
   transform: translateX(-50%);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
@@ -915,7 +956,7 @@ input[type='range'] {
   padding: 10px 10px 14px;
   border: 2px solid var(--line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--field);
   text-align: left;
 }
 
@@ -958,7 +999,7 @@ input[type='range'] {
   padding: 8px 16px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--field);
   color: var(--muted);
   font-weight: 700;
   cursor: pointer;
@@ -987,7 +1028,7 @@ input[type='range'] {
   align-items: center;
   justify-content: center;
   border: 2px dashed #b9b2a0;
-  background: #fbf8ee;
+  background: var(--info);
 }
 
 .blank-box span {
@@ -1095,7 +1136,7 @@ input[type='range'] {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     border-top: 1px solid var(--line);
-    background: #fff;
+    background: var(--panel);
     padding-bottom: env(safe-area-inset-bottom);
   }
 
@@ -1164,7 +1205,7 @@ input[type='range'] {
   padding: 10px;
   border: 2px solid var(--navy);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--field);
   color: var(--navy);
   box-shadow: 0 10px 28px rgba(31, 42, 68, 0.3);
   pointer-events: none;
@@ -1198,7 +1239,7 @@ body.dragging-pic .canvas {
   margin: 12px 0;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fff;
+  background: var(--field);
 }
 
 .optional > summary {

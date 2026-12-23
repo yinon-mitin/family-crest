@@ -5,6 +5,7 @@ import './ui/styles.css';
 import { loadSymbols } from './data/symbols.ts';
 import { applyDocumentLang, t } from './i18n/index.ts';
 import { loadFontsBrowser } from './render/fonts.ts';
+import { watchInstall } from './model/install.ts';
 import { decodeDoc, payloadFromHash } from './model/share.ts';
 import { loadAuto } from './model/serialize.ts';
 import { openDoc, toast } from './model/store.ts';
@@ -41,5 +42,9 @@ async function main() {
   render(<App />, root);
   await openShared();
 }
+
+watchInstall();
+// работа без сети: только в собранном сайте, при разработке кеш мешал бы
+if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
 
 void main();

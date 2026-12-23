@@ -19,6 +19,8 @@ export const en: Record<Key, string> = {
   'start.blankNote': 'Full editor: shield shape and colors, all symbols by theme, ornaments and captions',
   'start.simple': 'Empty shield',
   'start.simpleNote': 'Just pick the pictures that speak to you and place them on the shield',
+  'start.install': 'Install the app',
+  'start.installIos': 'To install on iPhone or iPad, tap Share in the browser, then Add to Home Screen.',
   'start.templates': 'Ready-made templates ({n})',
   'start.replaceNote': 'A new crest will replace the one saved on this device. To keep it, save the project to a file from the "File" menu.',
   'start.openFile': 'Open a project from a file',

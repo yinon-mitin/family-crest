@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { emptyDoc, simpleDoc } from '../model/doc.ts';
 import { newPictureSet } from '../model/pictures.ts';
+import { install, needsIosHint } from '../model/install.ts';
 import { loadAuto } from '../model/serialize.ts';
 import { openDoc, setState } from '../model/store.ts';
 import { TEMPLATES } from '../model/templates.ts';
@@ -13,6 +14,7 @@ import { useStore } from '../model/store.ts';
 
 export function Start() {
   const dialog = useStore((s) => s.dialog);
+  const installable = useStore((s) => s.installable);
   const saved = useMemo(() => {
     const d = loadAuto();
     return d && d.layers.length ? d : null;
@@ -75,7 +77,12 @@ export function Start() {
         {saved && <p class="hint center">{t('start.replaceNote')}</p>}
       </section>
 
+      {needsIosHint() && <p class="hint center">{t('start.installIos')}</p>}
+
       <footer class="start-foot">
+        {installable && (
+          <button type="button" class="btn primary" onClick={() => void install()}>{t('start.install')}</button>
+        )}
         <button type="button" class="btn" onClick={pickFile}>{t('start.openFile')}</button>
         <button type="button" class="btn" onClick={() => setState({ dialog: 'about' })}>{t('start.about')}</button>
         <button type="button" class="btn danger" onClick={() => void wipe()}>{t('start.wipe')}</button>

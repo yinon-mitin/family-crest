@@ -26,9 +26,9 @@ function AboutRu() {
         <b>«Пустой щит»</b> — основной режим для сессии на 10–15 минут. Это цифровая версия аналогового упражнения с готовыми заготовками: щит уже есть, участник
         выбирает из предложенных картинок то, что хочет положить на свой герб, и расставляет их. Без категорий, подписей и фона: решения принимаются быстро,
         по первому отклику. Картинки разделены на четыре набора, у каждого участника свои: кнопка «Обновить список» показывает следующий. По желанию можно
-        изменить цвета и добавить надпись. Значения символов не показываются, в PDF только герб. Затем ведущий разбирает герб вместе с участником.
+        изменить цвета и добавить надпись. Затем ведущий разбирает герб вместе с участником.
       </p>
-      <p><b>«Чистый лист»</b> и шаблоны — полный редактор: форма и цвета щита, все символы по темам, орнаменты, надписи и заметки.</p>
+      <p><b>«Чистый лист»</b> и шаблоны — полный редактор: форма и цвета щита, все символы по темам, орнаменты, надписи и заметки. Здесь видны значения символов, а при скачивании PDF рассказ с ними можно включить или выключить.</p>
       <h3>Как провести практику в полном редакторе (для ведущего)</h3>
       <ol>
         <li>Участники выбирают форму щита и цвета, думая о том, что для семьи защита и что значит дом.</li>
@@ -72,9 +72,9 @@ function AboutEn() {
         <b>"Empty shield"</b> is the main mode for a 10–15 minute session. It is a digital version of the paper exercise with ready-made blanks: the shield is already there,
         and the participant picks from the offered pictures whatever they want to put on their crest and arranges it. No categories, captions or background to choose:
         decisions are made quickly, on first response. The pictures are split into four sets, different for every participant: "Show other pictures" opens the next one.
-        Colors and a motto are optional. Symbol meanings are not shown, and the PDF holds only the crest. Then the facilitator goes through the crest with the participant.
+        Colors and a motto are optional. Then the facilitator goes through the crest with the participant.
       </p>
-      <p><b>"Blank sheet"</b> and the templates are the full editor: shield shape and colors, all symbols by theme, ornaments, captions and notes.</p>
+      <p><b>"Blank sheet"</b> and the templates are the full editor: shield shape and colors, all symbols by theme, ornaments, captions and notes. Symbol meanings are shown here, and when downloading a PDF the story with them can be switched on or off.</p>
       <h3>How to run the practice in the full editor (for facilitators)</h3>
       <ol>
         <li>Participants choose a shield shape and colors, thinking about what protection means for the family and what home means.</li>
