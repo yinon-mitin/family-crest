@@ -62,6 +62,7 @@ export const en: Record<Key, string> = {
   'editor.stage': 'Crest',
   'editor.panes': 'Panels',
   'canvas.label': 'Crest canvas',
+  'canvas.removed': 'Removed from the crest. Use Undo to bring it back',
   'modal.close': 'Close',
 
   // add tabs

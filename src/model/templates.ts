@@ -24,6 +24,8 @@ interface Spec {
   division: DivisionId;
   fields: FieldStyle[];
   symbols: [icon: string, color: string][];
+  /** Высота центра щита: вся композиция должна стоять по середине холста. */
+  y?: number;
   extra?: (shieldId: string) => Layer[];
   behind?: Layer[];
 }
@@ -31,7 +33,7 @@ interface Spec {
 function build(spec: Spec): CrestDoc {
   const doc = emptyDoc();
   doc.snap = true;
-  const shield = makeShield(spec.shape, spec.division, { fields: spec.fields });
+  const shield = makeShield(spec.shape, spec.division, { fields: spec.fields, ...(spec.y ? { y: spec.y } : {}) });
   const symbols: SymbolLayer[] = spec.symbols.map(([icon, color], i) =>
     makeSymbol(icon, 0, 0, { color, slot: { shield: shield.id, field: i } }),
   );
@@ -53,8 +55,9 @@ export const TEMPLATES: Template[] = [
         division: 'whole',
         fields: [f(BLUE)],
         symbols: [['lion', GOLD]],
-        behind: [makeOrnament('laurel')],
-        extra: () => [makeOrnament('crown', { y: 140, scale: 0.9 }), makeText(tx('Наш девиз', 'Our motto'), { y: 1030 })],
+        y: 636,
+        behind: [makeOrnament('laurel', { y: 636 })],
+        extra: () => [makeOrnament('crown', { y: 176, scale: 0.9 }), makeText(tx('Наш девиз', 'Our motto'), { y: 1066 })],
       }),
   },
   {
@@ -70,7 +73,8 @@ export const TEMPLATES: Template[] = [
         division: 'quarterly',
         fields: [f(BLUE), f(SILVER), f(GREEN), f(RED)],
         symbols: [['open-book', GOLD], ['lion', BLUE], ['oak', GOLD], ['house', GOLD]],
-        extra: () => [makeOrnament('stars'), makeText(tx('Наши опоры', 'Our pillars'), { y: 1040, bannerColor: BLUE })],
+        y: 623,
+        extra: () => [makeOrnament('stars', { y: 113 }), makeText(tx('Наши опоры', 'Our pillars'), { y: 1063, bannerColor: BLUE })],
       }),
   },
   {
@@ -86,10 +90,11 @@ export const TEMPLATES: Template[] = [
         division: 'pale',
         fields: [f(GOLD), f(BLUE)],
         symbols: [['oak', GREEN], ['wolf-head', GOLD]],
-        behind: [makeOrnament('olive')],
-        extra: () => [makeText(tx('Наши корни', 'Our roots'), { y: 1030, bannerColor: GREEN })],
+        y: 580,
+        behind: [makeOrnament('olive', { y: 580 })],
+        extra: () => [makeText(tx('Наши корни', 'Our roots'), { y: 1010, bannerColor: GREEN })],
       });
-      doc.layers.push(makeSymbol('hearts', 500, 800, { color: RED, scale: 0.55 }));
+      doc.layers.push(makeSymbol('hearts', 500, 780, { color: RED, scale: 0.55 }));
       return doc;
     },
   },
@@ -126,10 +131,11 @@ export const TEMPLATES: Template[] = [
         division: 'whole',
         fields: [f('#22304f')],
         symbols: [],
-        behind: [makeOrnament('rays', { scale: 0.62, color: '#f0d9a0' })],
+        y: 546,
+        behind: [makeOrnament('rays', { y: 546, scale: 0.78, color: GOLD })],
         extra: () => [
-          makeOrnament('tree', { scale: 0.64, color: '#8a5a37', color2: '#6fb36f' }),
-          makeText(tx('Корни и ветви', 'Roots and branches'), { y: 1030, bannerColor: '#7a4a2a' }),
+          makeOrnament('tree', { y: 564, scale: 0.64, color: '#8a5a37', color2: '#6fb36f' }),
+          makeText(tx('Корни и ветви', 'Roots and branches'), { y: 1022, bannerColor: '#7a4a2a' }),
         ],
       }),
   },
@@ -146,7 +152,8 @@ export const TEMPLATES: Template[] = [
         division: 'fess',
         fields: [f('#3aa6b5'), f(BLUE, 'waves', '#d8ecf2')],
         symbols: [['sun', GOLD], ['anchor', SILVER]],
-        extra: () => [makeText(tx('Свой курс', 'Our own course'), { y: 1030, bannerColor: '#164a7a' })],
+        y: 531,
+        extra: () => [makeText(tx('Свой курс', 'Our own course'), { y: 961, bannerColor: '#164a7a' })],
       }),
   },
   {
@@ -162,8 +169,9 @@ export const TEMPLATES: Template[] = [
         division: 'fess3',
         fields: [f(GOLD), f(SILVER), f(BLUE)],
         symbols: [['tree-roots', '#6b4a2b'], ['house', RED], ['sprout', GREEN]],
+        y: 536,
         behind: [makeOrnament('frame', { scale: 0.92 })],
-        extra: () => [makeText(tx('Три поколения', 'Three generations'), { y: 1090, bannerColor: BLACK, scale: 0.55 })],
+        extra: () => [makeText(tx('Три поколения', 'Three generations'), { y: 956, bannerColor: BLACK })],
       }),
   },
   {
@@ -179,7 +187,8 @@ export const TEMPLATES: Template[] = [
         division: 'bend',
         fields: [f(GREEN), f(GOLD, 'chevrons', '#e9c978')],
         symbols: [['mountains', SILVER], ['road', RED]],
-        extra: () => [makeOrnament('flourish', { y: 1010 }), makeText(tx('Шаг за шагом', 'Step by step'), { y: 1120, bannerColor: RED, scale: 0.5 })],
+        y: 453,
+        extra: () => [makeOrnament('flourish', { y: 906 }), makeText(tx('Шаг за шагом', 'Step by step'), { y: 1061, bannerColor: RED })],
       }),
   },
 ];

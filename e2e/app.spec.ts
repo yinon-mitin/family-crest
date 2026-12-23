@@ -545,3 +545,63 @@ test('простой режим: надпись свёрнута, появляе
   await input.fill('');
   await expect(page.locator('svg.canvas [data-id]')).toHaveCount(1);
 });
+
+test('меню «Файл» закрывается нажатием вне него и по Escape', async ({ page }) => {
+  for (const open of [openSimple, openBlank]) {
+    await open(page);
+    const menu = page.locator('details.menu');
+    const summary = page.getByText('Файл', { exact: true });
+    for (const outside of [page.locator('svg.canvas'), page.locator('header.topbar .brand svg').first()]) {
+      await summary.click();
+      await expect(menu).toHaveAttribute('open', '');
+      // нажатие внутри меню его не закрывает раньше времени
+      await page.locator('.menu-list').dispatchEvent('pointerdown', { bubbles: true });
+      await expect(menu).toHaveAttribute('open', '');
+      // нижний угол холста: на телефоне раскрытое меню закрывает его верх
+      if (await outside.getAttribute('class') === 'canvas') await outside.click({ position: { x: 5, y: (await outside.boundingBox())!.height - 5 } });
+      else await outside.dispatchEvent('pointerdown', { bubbles: true });
+      await expect(menu).not.toHaveAttribute('open');
+    }
+    await summary.click();
+    await page.keyboard.press('Escape');
+    await expect(menu).not.toHaveAttribute('open');
+    // пункт меню по-прежнему срабатывает
+    await summary.click();
+    await page.locator('.menu-list').getByRole('button', { name: 'О сайте' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(menu).not.toHaveAttribute('open');
+  }
+});
+
+test('элемент, целиком вытащенный за край холста, удаляется; «Отменить» возвращает его на место', async ({ page }) => {
+  await openSimple(page);
+  const symbols = page.locator('svg.canvas [data-id]');
+  await page.getByRole('group', { name: 'Картинки для герба' }).getByRole('button').first().click();
+  await expect(symbols).toHaveCount(2);
+  const before = (await autosaved(page)).layers[1];
+  const canvas = (await page.locator('svg.canvas').boundingBox())!;
+  const drag = async (toX: number) => {
+    const b = (await symbols.nth(1).boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(toX, b.y + b.height / 2, { steps: 8 });
+    // пауза перед отпусканием не должна разбивать отмену на два шага
+    await page.waitForTimeout(1200);
+    await page.mouse.up();
+  };
+
+  // наполовину за краем: остаётся
+  await drag(canvas.x);
+  await expect(symbols).toHaveCount(2);
+  await page.getByRole('button', { name: /Отменить/ }).click();
+
+  // целиком за краем: удаляется
+  await drag(Math.max(1, canvas.x - canvas.width * 0.15));
+  await expect(symbols).toHaveCount(1);
+  await expect(page.getByRole('status')).toContainText('Убрано');
+  await page.getByRole('button', { name: /Отменить/ }).click();
+  await expect(symbols).toHaveCount(2);
+  const after = (await autosaved(page)).layers[1];
+  expect([after.x, after.y]).toEqual([before.x, before.y]);
+});
+

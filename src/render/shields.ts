@@ -262,6 +262,29 @@ function fitField(shape: ShapeId, field: FieldGeometry, single: boolean): FieldG
   return fallback ? centered(fallback) : field;
 }
 
+// Равноправные поля получают значки одного размера, а там, где поля образуют сетку, значки стоят ровно.
+const PEERS: DivisionId[] = ['pale', 'fess', 'fess3', 'quarterly', 'bend', 'bendSinister', 'pall'];
+/** Фигуры, у которых верх и низ одинаковы: единственный значок стоит точно в середине. */
+const BALANCED: ShapeId[] = ['round', 'oval', 'lozenge', 'hexagon'];
+
+function align(shape: ShapeId, division: DivisionId, fields: FieldGeometry[]): FieldGeometry[] {
+  if (division === 'whole') return BALANCED.includes(shape) ? fields.map((f) => ({ ...f, y: 0 })) : fields;
+  if (!PEERS.includes(division)) return fields;
+  const size = Math.min(...fields.map((f) => f.size));
+  const same = fields.map((f) => ({ ...f, size }));
+  if (division === 'quarterly') {
+    // колонки по самым тесным (обычно нижним) четвертям: ближе к оси значок помещается везде
+    const x = Math.min(...same.map((f) => Math.abs(f.x)));
+    return same.map((f) => ({ ...f, x: Math.sign(f.x) * x }));
+  }
+  if (division === 'bend' || division === 'bendSinister') {
+    // пара по диагонали симметрична относительно центра; место задаёт более тесное нижнее поле
+    const [top, bottom] = same;
+    return [{ ...top!, x: -bottom!.x, y: -bottom!.y }, bottom!];
+  }
+  return same;
+}
+
 /** Поля щита в его локальных координатах: контур, точка закрепления и размер символа. */
 export function shieldFields(shape: ShapeId, division: DivisionId): FieldGeometry[] {
   const key = `${shape}|${division}`;
@@ -269,10 +292,14 @@ export function shieldFields(shape: ShapeId, division: DivisionId): FieldGeometr
   if (hit) return hit;
   const s = SHAPES[shape];
   const def = DIVISIONS[division];
-  const fields = def.fields(s.w, s.h).map((f) => {
-    const wish: FieldGeometry = { d: f.d, x: f.ax * s.w * s.inset, y: f.ay * s.h * s.inset, size: f.k * s.w * s.sizeK };
-    return fitField(shape, wish, def.count === 1);
-  });
+  const fields = align(
+    shape,
+    division,
+    def.fields(s.w, s.h).map((f) => {
+      const wish: FieldGeometry = { d: f.d, x: f.ax * s.w * s.inset, y: f.ay * s.h * s.inset, size: f.k * s.w * s.sizeK };
+      return fitField(shape, wish, def.count === 1);
+    }),
+  );
   fitted.set(key, fields);
   return fields;
 }

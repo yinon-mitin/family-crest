@@ -1,11 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { loadAll } from './helpers.ts';
-import { emptyDoc, layerBox, makeOrnament, makeShield, makeSymbol, SIMPLE_FIELD, simpleDoc, TEXT_SCALE } from '../src/model/doc.ts';
+import { emptyDoc, layerBox, makeOrnament, offCanvas, makeShield, makeSymbol, SIMPLE_FIELD, simpleDoc, TEXT_SCALE } from '../src/model/doc.ts';
 import { CANVAS_H, CANVAS_W, type ShieldLayer, type TextLayer } from '../src/model/types.ts';
 import { distToEdge, inside, shieldPolys, symbolPolys } from './geom.ts';
 import { fromFile, parseDoc, toFile } from '../src/model/serialize.ts';
 import { TEMPLATES } from '../src/model/templates.ts';
-import { addSymbol, commit, deleteLayer, duplicateLayer, getState, moveLayer, openDoc, redo, setMotto, undo, updateLayer } from '../src/model/store.ts';
+import { addSymbol, commit, deleteLayer, duplicateLayer, getState, moveLayer, openDoc, redo, removeDragged, setMotto, undo, updateLayer } from '../src/model/store.ts';
 
 beforeAll(loadAll);
 
@@ -229,3 +229,33 @@ describe('надпись в простом режиме', () => {
     expect(motto()!.scale).toBe(0.4);
   });
 });
+
+describe('элемент за краем холста', () => {
+  const out = (x: number, y: number, over = {}) => offCanvas(makeSymbol('lion', x, y, over), emptyDoc());
+
+  test('считается убранным, только когда ушёл целиком', () => {
+    // значок 200×200 с центром в точке (x, y)
+    expect(out(-99, 600)).toBe(false);
+    expect(out(-101, 600)).toBe(true);
+    expect(out(1101, 600)).toBe(true);
+    expect(out(500, -101)).toBe(true);
+    expect(out(500, 1301)).toBe(true);
+    expect(out(500, 1299)).toBe(false);
+    // повёрнутый значок шире по диагонали и ещё достаёт до холста
+    expect(out(-120, 600, { rotation: 45 })).toBe(false);
+  });
+
+  test('удаляется одним шагом отмены, щит уносит с собой значки из своих полей', () => {
+    openDoc(TEMPLATES[0]!.make());
+    const doc0 = getState().doc;
+    const sh = doc0.layers.find((l): l is ShieldLayer => l.kind === 'shield')!;
+    updateLayer(sh.id, { x: -2000 });
+    removeDragged(sh.id, { doc: doc0, past: [] });
+    const left = getState().doc.layers;
+    expect(left.some((l) => l.kind === 'shield' || l.kind === 'symbol')).toBe(false);
+    expect(left.some((l) => l.kind === 'ornament')).toBe(true);
+    undo();
+    expect(getState().doc).toEqual(doc0);
+  });
+});
+

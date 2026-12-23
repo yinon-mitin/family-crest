@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'preact/hooks';
 import { goStart, redo, setDoc, setState, undo, useStore } from '../model/store.ts';
 import { t } from '../i18n/index.ts';
 import { LangSwitch } from './LangSwitch.tsx';
@@ -7,6 +8,19 @@ export function Header() {
   const family = useStore((s) => s.doc.family);
   const simple = useStore((s) => !!s.doc.simple);
   const close = (e: Event) => ((e.currentTarget as HTMLElement).closest('details') as HTMLDetailsElement | null)?.removeAttribute('open');
+  const menu = useRef<HTMLDetailsElement>(null);
+  // раскрытое меню закрывается нажатием в любом другом месте и клавишей Escape
+  useEffect(() => {
+    const shut = () => menu.current?.removeAttribute('open');
+    const onDown = (e: PointerEvent) => menu.current?.contains(e.target as Node) || shut();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && shut();
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
   return (
     <header class="topbar">
       <button type="button" class="brand" onClick={goStart} title={t('header.brandTitle')}>
@@ -23,7 +37,7 @@ export function Header() {
         </label>
       )}
       <LangSwitch />
-      <details class="menu">
+      <details class="menu" ref={menu}>
         <summary class="btn">{t('header.file')}</summary>
         <div class="menu-list" onClick={close}>
           <button type="button" onClick={goStart}>{t('header.new')}</button>

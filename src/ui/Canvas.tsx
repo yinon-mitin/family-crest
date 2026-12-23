@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Layer } from '../model/types.ts';
 import { CANVAS_H, CANVAS_W } from '../model/types.ts';
-import { attachSymbol, detachSymbol, findLayer, layerBox, nearestSlot, resolveSymbol } from '../model/doc.ts';
-import { commit, getState, select, setState, updateLayer, useStore } from '../model/store.ts';
+import { attachSymbol, detachSymbol, findLayer, layerBox, nearestSlot, offCanvas, resolveSymbol } from '../model/doc.ts';
+import { commit, getState, removeDragged, select, setState, updateLayer, useStore, type State } from '../model/store.ts';
 import { t } from '../i18n/index.ts';
 import { renderBody } from '../render/renderCrest.ts';
 
 type Gesture =
-  | { kind: 'drag'; id: string; sx: number; sy: number; ox: number; oy: number; moved: boolean; key: string }
+  | { kind: 'drag'; id: string; sx: number; sy: number; ox: number; oy: number; moved: boolean; key: string; before: Pick<State, 'doc' | 'past'> }
   | { kind: 'scale'; id: string; cx: number; cy: number; d0: number; s0: number; key: string }
   | { kind: 'rotate'; id: string; cx: number; cy: number; a0: number; r0: number; key: string }
   | { kind: 'pinch'; id: string; d0: number; a0: number; s0: number; r0: number; key: string };
@@ -108,7 +108,7 @@ export function Canvas() {
     const l = findLayer(st.doc, id);
     if (l && !l.locked) {
       const r = l.kind === 'symbol' ? resolveSymbol(l, st.doc) : l;
-      gesture.current = { kind: 'drag', id, sx: p.x, sy: p.y, ox: r.x, oy: r.y, moved: false, key };
+      gesture.current = { kind: 'drag', id, sx: p.x, sy: p.y, ox: r.x, oy: r.y, moved: false, key, before: { doc: st.doc, past: st.past } };
     } else gesture.current = null;
   };
 
@@ -166,7 +166,9 @@ export function Canvas() {
     if (g?.kind === 'drag' && g.moved) {
       const doc0 = getState().doc;
       const l = findLayer(doc0, g.id);
-      if (l?.kind === 'symbol' && doc0.snap && !l.slot) {
+      // прерванный системой жест (pointercancel) ничего не удаляет
+      if (l && e.type === 'pointerup' && offCanvas(l, doc0)) removeDragged(g.id, g.before);
+      else if (l?.kind === 'symbol' && doc0.snap && !l.slot) {
         const near = nearestSlot(doc0, l.x, l.y);
         if (near && near.dist < 150) commit((d) => ({ ...d, layers: d.layers.map((x) => (x.id === g.id ? attachSymbol(l, near.shield, near.field) : x)) }), g.key);
       }

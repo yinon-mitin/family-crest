@@ -159,6 +159,15 @@ export function layerBox(l: Layer, doc: CrestDoc): Box {
   }
 }
 
+/** Ушёл ли элемент за край холста целиком (с учётом поворота). */
+export function offCanvas(l: Layer, doc: CrestDoc): boolean {
+  const b = layerBox(l, doc);
+  const a = (b.rot * Math.PI) / 180;
+  const halfW = (Math.abs(b.w * Math.cos(a)) + Math.abs(b.h * Math.sin(a))) / 2;
+  const halfH = (Math.abs(b.w * Math.sin(a)) + Math.abs(b.h * Math.cos(a))) / 2;
+  return b.cx + halfW < 0 || b.cx - halfW > CANVAS_W || b.cy + halfH < 0 || b.cy - halfH > CANVAS_H;
+}
+
 /** Поле щита, ближайшее к точке холста, и расстояние до его центра. */
 export function nearestSlot(doc: CrestDoc, x: number, y: number): { shield: ShieldLayer; field: number; dist: number } | null {
   let best: { shield: ShieldLayer; field: number; dist: number } | null = null;

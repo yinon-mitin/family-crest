@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { CrestDoc, Layer, OrnamentId, ShieldLayer, SymbolLayer, TextLayer } from './types.ts';
-import { detachSymbol, emptyDoc, findLayer, freeSlot, makeOrnament, mottoScale, makeShield, makeSymbol, makeText, newId, SIMPLE_SYMBOL_SCALE, SYMBOL_BASE, TEXT_SCALE } from './doc.ts';
+import { detachSymbol, emptyDoc, findLayer, freeSlot, makeOrnament, mottoScale, offCanvas, makeShield, makeSymbol, makeText, newId, SIMPLE_SYMBOL_SCALE, SYMBOL_BASE, TEXT_SCALE } from './doc.ts';
 import { inside, flatten } from '../render/pathgeom.ts';
 import { CANVAS_H, CANVAS_W } from './types.ts';
 import { loadAuto, saveAuto } from './serialize.ts';
@@ -160,6 +160,21 @@ export function deleteLayer(id: string): void {
     return { ...doc, layers };
   });
   if (state.selected === id) setState({ selected: null, replace: false });
+}
+
+/**
+ * Элемент перетащили целиком за край холста: он удаляется. `before` — документ и история до начала
+ * перетаскивания, чтобы одна «Отмена» вернула его на прежнее место.
+ */
+export function removeDragged(id: string, before: Pick<State, 'doc' | 'past'>): void {
+  const doc = state.doc;
+  // щит забирает с собой значки из своих полей, которые тоже оказались за краем
+  const gone = new Set(doc.layers.filter((l) => l.id === id || (l.kind === 'symbol' && l.slot?.shield === id && offCanvas(l, doc))).map((l) => l.id));
+  const layers = doc.layers.filter((l) => !gone.has(l.id)).map((l) => (l.kind === 'symbol' && l.slot?.shield === id ? detachSymbol(l, doc) : l));
+  lastKey = '';
+  setState({ doc: { ...doc, layers }, past: [...before.past, before.doc].slice(-HISTORY_LIMIT), future: [], selected: null, replace: false });
+  scheduleSave();
+  toast(t('canvas.removed'));
 }
 
 export function duplicateLayer(id: string): void {

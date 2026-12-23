@@ -63,6 +63,7 @@ export const ru = {
   'editor.stage': 'Герб',
   'editor.panes': 'Панели',
   'canvas.label': 'Холст с гербом',
+  'canvas.removed': 'Убрано с герба. Вернуть: «Отменить»',
   'modal.close': 'Закрыть',
 
   // вкладки добавления

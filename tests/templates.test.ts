@@ -7,7 +7,7 @@ import { ORNAMENTS } from '../src/render/ornaments.ts';
 import { flatten, distToEdge, inside } from '../src/render/pathgeom.ts';
 import type { DivisionId, OrnamentId, ShapeId, ShieldLayer, SymbolLayer } from '../src/model/types.ts';
 import { makeOrnament } from '../src/model/doc.ts';
-import { bbox, mirrorError, ornamentPolys, shieldPolys, symbolPolys, textInk, transform, worstClearance } from './geom.ts';
+import { bbox, layerPolys, mirrorError, ornamentPolys, shieldPolys, symbolPolys, textInk, transform, worstClearance } from './geom.ts';
 import type { Poly } from './geom.ts';
 import { setLang } from '../src/i18n/index.ts';
 
@@ -103,6 +103,63 @@ describe.each(CASES)('шаблон «%s»', (_id, doc) => {
     expect(bad).toEqual([]);
   });
 
+  test('композиция стоит по центру холста по вертикали', () => {
+    const b = bbox(doc.layers.flatMap((l) => (l.kind === 'text' ? [...textInk(l).glyphs, ...textInk(l).ribbon] : layerPolys(l, doc))));
+    expect(Math.abs((b.y0 + b.y1) / 2 - H / 2), `${b.y0 | 0}..${b.y1 | 0}`).toBeLessThanOrEqual(10);
+  });
+
+  test('значки одного размера и стоят ровно', () => {
+    const symbols = doc.layers.filter((l): l is SymbolLayer => l.kind === 'symbol' && !!l.slot);
+    const at = symbols.map((l) => resolveSymbol(l, doc));
+    for (const r of at) expect(r.size).toBeCloseTo(at[0]!.size, 5);
+    if (sh.division === 'quarterly') {
+      // две колонки, зеркальные относительно оси, и две строки
+      expect(at[0]!.x).toBeCloseTo(at[2]!.x, 5);
+      expect(at[1]!.x).toBeCloseTo(at[3]!.x, 5);
+      expect(at[0]!.x + at[1]!.x).toBeCloseTo(2 * AXIS, 5);
+      expect(at[0]!.y).toBeCloseTo(at[1]!.y, 5);
+      expect(at[2]!.y).toBeCloseTo(at[3]!.y, 5);
+    }
+    if (sh.division === 'bend') {
+      // пара по диагонали симметрична относительно центра щита
+      expect(at[0]!.x - sh.x).toBeCloseTo(sh.x - at[1]!.x, 5);
+      expect(at[0]!.y - sh.y).toBeCloseTo(sh.y - at[1]!.y, 5);
+    }
+    if (sh.division === 'whole' && sh.shape === 'round') for (const r of at) expect([r.x, r.y]).toEqual([sh.x, sh.y]);
+  });
+
+  test('ленты не перечёркивают рамки, завитки и лучи', () => {
+    const bad: string[] = [];
+    for (const t of doc.layers) {
+      if (t.kind !== 'text' || t.form !== 'banner') continue;
+      const box = bbox(textInk(t).ribbon);
+      for (const o of doc.layers) {
+        // венок, перевязанный лентой, — намеренный приём
+        if (o.kind !== 'ornament' || !['frame', 'flourish', 'rays'].includes(o.ornament)) continue;
+        const crosses = ornamentPolys(o).some((p) =>
+          p.slice(1).some(([x1, y1], i) => {
+            const [x0, y0] = p[i]!;
+            return Array.from({ length: 101 }, (_, k) => k / 100).some((k) => {
+              const x = x0 + (x1 - x0) * k;
+              const y = y0 + (y1 - y0) * k;
+              return x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1;
+            });
+          }),
+        );
+        if (crosses) bad.push(`«${t.text}» перечёркивает ${o.ornament}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  test('украшения за щитом видны из-за него', () => {
+    for (const o of doc.layers) {
+      if (o.kind !== 'ornament' || doc.layers.indexOf(o) > doc.layers.indexOf(sh)) continue;
+      const out = ornamentPolys(o).flat().filter(([x, y]) => !inside(shield, x, y)).map(([x, y]) => distToEdge(shield, x, y));
+      expect(Math.max(0, ...out), o.ornament).toBeGreaterThan(60);
+    }
+  });
+
   test('буквы и ленты не наезжают на щит и значки', () => {
     const bad: string[] = [];
     const others = doc.layers.filter((l) => l.kind === 'symbol').map((l) => symbolPolys(l, doc));
@@ -172,6 +229,23 @@ describe('поля щитов', () => {
         }
         if (['whole', 'fess', 'fess3', 'chevron'].includes(div)) f.forEach((g, i) => Math.abs(g.x) > 0.01 && bad.push(`${shape}/${div}#${i} x=${g.x}`));
       }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  test('равные поля дают значки одного размера, четверти стоят колонками', () => {
+    const bad: string[] = [];
+    for (const shape of shapes) {
+      for (const div of ['pale', 'fess', 'fess3', 'quarterly', 'bend', 'bendSinister', 'pall'] as const) {
+        const f = shieldFields(shape, div);
+        if (f.some((g) => Math.abs(g.size - f[0]!.size) > 0.01)) bad.push(`${shape}/${div}: размеры ${f.map((g) => g.size | 0)}`);
+      }
+      const q = shieldFields(shape, 'quarterly');
+      if (q.some((g) => Math.abs(Math.abs(g.x) - Math.abs(q[0]!.x)) > 0.01)) bad.push(`${shape}: колонки ${q.map((g) => g.x | 0)}`);
+    }
+    for (const shape of ['round', 'oval', 'lozenge', 'hexagon'] as const) {
+      const [g] = shieldFields(shape, 'whole');
+      if (g!.x !== 0 || g!.y !== 0) bad.push(`${shape}: не по центру, y=${g!.y}`);
     }
     expect(bad).toEqual([]);
   });
