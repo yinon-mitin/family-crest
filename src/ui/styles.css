@@ -537,13 +537,6 @@ input[type='range'] {
   height: 17px;
 }
 
-/* на узком телефоне от «Очистить» остаётся значок, иначе кнопка уезжает за край */
-@media (max-width: 400px) {
-  .clear-btn span {
-    display: none;
-  }
-}
-
 .canvas-wrap {
   flex: 1;
   min-height: 0;
@@ -1376,5 +1369,23 @@ body.dragging-pic .canvas {
 
   .topbar .btn {
     padding-inline: 8px;
+  }
+}
+
+/* на самом узком телефоне от «Очистить» остаётся значок, и отступы меньше: запас на широкие системные шрифты */
+@media (max-width: 400px) {
+  .clear-btn span {
+    display: none;
+  }
+
+  /* если шрифт всё же слишком широк, кнопка переносится, а не уезжает */
+  .stagebar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .stagebar .btn {
+    padding-inline: 6px;
   }
 }

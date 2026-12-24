@@ -656,7 +656,7 @@ test('«Очистить» начинает герб сначала в обои�
   // самый узкий телефон и широкий системный шрифт: кнопки не уезжают за край
   if (isMobile(page)) {
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.addStyleTag({ content: '.stagebar .btn { letter-spacing: 0.06em }' });
+    await page.addStyleTag({ content: '.stagebar .btn { letter-spacing: 0.16em; font-family: "DejaVu Sans", Verdana, sans-serif }' });
     const right = await page.locator('.stagebar button').evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().right)));
     expect(right).toBeLessThanOrEqual(320);
   }
