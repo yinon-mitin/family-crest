@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'preact/hooks';
+import { HISTORY_SIZE, loadHistory, removeEntry } from '../model/history.ts';
 import { emptyDoc, simpleDoc } from '../model/doc.ts';
 import { newPictureSet } from '../model/pictures.ts';
 import { install, needsIosHint } from '../model/install.ts';
-import { loadAuto } from '../model/serialize.ts';
 import { openDoc, setState } from '../model/store.ts';
 import { TEMPLATES } from '../model/templates.ts';
-import { pick, t } from '../i18n/index.ts';
+import { getLang, pick, t } from '../i18n/index.ts';
 import { renderCrest } from '../render/renderCrest.ts';
 import { About } from './About.tsx';
 import { LangSwitch } from './LangSwitch.tsx';
@@ -15,15 +15,21 @@ import { useStore } from '../model/store.ts';
 export function Start() {
   const dialog = useStore((s) => s.dialog);
   const installable = useStore((s) => s.installable);
-  const saved = useMemo(() => {
-    const d = loadAuto();
-    return d && d.layers.length ? d : null;
-  }, []);
+  const [history, setHistory] = useState(loadHistory);
+  const saved = history[0];
   const [showTemplates, setShowTemplates] = useState(false);
   // миниатюры шаблонов рисуются только когда список раскрыт
   const cards = useMemo(() => (showTemplates ? TEMPLATES.map((t) => ({ t, svg: renderCrest(t.make(), { prefix: `t-${t.id}-` }) })) : []), [showTemplates]);
   const simpleSvg = useMemo(() => renderCrest(simpleDoc(), { prefix: 'simple-' }), []);
-  const savedSvg = useMemo(() => (saved ? renderCrest(saved, { prefix: 'saved-' }) : ''), [saved]);
+  const savedSvg = useMemo(() => (saved ? renderCrest(saved.doc, { prefix: 'saved-' }) : ''), [saved]);
+  const [showHistory, setShowHistory] = useState(false);
+  const mine = useMemo(() => (showHistory ? history.map((e) => ({ e, svg: renderCrest(e.doc, { prefix: `h-${e.id}-` }) })) : []), [showHistory, history]);
+  const when = new Intl.DateTimeFormat(getLang() === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const remove = (id: string) => {
+    if (!window.confirm(t('history.confirm'))) return;
+    removeEntry(id);
+    setHistory(loadHistory());
+  };
 
   const startSimple = () => {
     newPictureSet(); // новый щит — новый порядок картинок, это важно на общем компьютере
@@ -45,7 +51,7 @@ export function Start() {
         <h2 id="start-h">{t('start.heading')}</h2>
         <div class="cards">
           {saved && (
-            <button type="button" class="card-btn saved" onClick={() => openDoc(saved)}>
+            <button type="button" class="card-btn saved" onClick={() => openDoc(saved.doc, saved.id)}>
               <div class="thumb-box" dangerouslySetInnerHTML={{ __html: savedSvg }} />
               <b>{t('start.continue')}</b>
               <span>{t('start.continueNote')}</span>
@@ -62,6 +68,24 @@ export function Start() {
             <span>{t('start.blankNote')}</span>
           </button>
         </div>
+        {history.length > 0 && (
+          <details class="history" open={showHistory} onToggle={(e) => setShowHistory((e.currentTarget as HTMLDetailsElement).open)}>
+            <summary>{t('history.title', { n: history.length, max: HISTORY_SIZE })}</summary>
+            <p class="hint center">{t('history.note', { max: HISTORY_SIZE })}</p>
+            <div class="cards">
+              {mine.map(({ e, svg }) => (
+                <div key={e.id} class="history-card">
+                  <button type="button" class="card-btn" onClick={() => openDoc(e.doc, e.id)}>
+                    <div class="thumb-box" dangerouslySetInnerHTML={{ __html: svg }} />
+                    <b>{e.doc.family || t(e.doc.simple ? 'start.simple' : 'start.blank')}</b>
+                    <span>{e.doc.family ? `${t(e.doc.simple ? 'start.simple' : 'start.blank')} · ` : ''}{when.format(e.updated)}</span>
+                  </button>
+                  <button type="button" class="mini" aria-label={t('history.remove')} title={t('history.remove')} onClick={() => remove(e.id)}>✕</button>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
         <details class="templates" open={showTemplates} onToggle={(e) => setShowTemplates((e.currentTarget as HTMLDetailsElement).open)}>
           <summary>{t('start.templates', { n: TEMPLATES.length })}</summary>
           <div class="cards">
@@ -74,7 +98,6 @@ export function Start() {
             ))}
           </div>
         </details>
-        {saved && <p class="hint center">{t('start.replaceNote')}</p>}
       </section>
 
       {needsIosHint() && <p class="hint center">{t('start.installIos')}</p>}

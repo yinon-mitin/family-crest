@@ -22,7 +22,14 @@ export const en: Record<Key, string> = {
   'start.install': 'Install the app',
   'start.installIos': 'To install on iPhone or iPad, tap Share in the browser, then Add to Home Screen.',
   'start.templates': 'Ready-made templates ({n})',
-  'start.replaceNote': 'A new crest will replace the one saved on this device. To keep it, save the project to a file from the "File" menu.',
+  'history.title': 'My crests: {n} of {max}',
+  'history.note': 'Crests are kept on this device only, {max} at most: when a new one appears, the oldest is removed.',
+  'history.remove': 'Delete crest',
+  'history.confirm': 'Delete this crest from the history? This cannot be undone.',
+  'history.dropped': 'The oldest crest was removed from the history',
+  'motto.side': 'Motto position',
+  'motto.top': 'Above the shield',
+  'motto.bottom': 'Below the shield',
   'start.openFile': 'Open a project from a file',
   'start.about': 'About the site and the practice',
   'start.wipe': 'Erase my data',
@@ -52,6 +59,8 @@ export const en: Record<Key, string> = {
   'header.download': 'Download',
   'header.undo': '↶ Undo',
   'header.undoTitle': 'Undo (Ctrl+Z)',
+  'header.clear': 'Clear',
+  'header.clearTitle': 'Start the crest over',
   'header.redo': '↷ Redo',
   'header.redoTitle': 'Redo (Ctrl+Y)',
 
@@ -62,6 +71,7 @@ export const en: Record<Key, string> = {
   'editor.stage': 'Crest',
   'editor.panes': 'Panels',
   'canvas.label': 'Crest canvas',
+  'canvas.cleared': 'Crest cleared. Use Undo to bring it back',
   'canvas.removed': 'Removed from the crest. Use Undo to bring it back',
   'modal.close': 'Close',
 
@@ -110,8 +120,7 @@ export const en: Record<Key, string> = {
   'share.tooLong': 'The crest is too large for a single QR code. Save the project to a file and open it on the other device.',
   'share.notesDropped': 'The notes did not fit into the QR code and will not be transferred.',
   'share.qrLabel': 'QR code with a link to the crest',
-  'share.replaceConfirm': 'There is already a crest on this device. Replace it with the one from the QR code?',
-  'share.opened': 'Crest opened from the QR code',
+  'share.opened': 'The crest from the link was added to your history',
   'share.broken': 'Could not open the crest from the link: it is damaged',
   'meaning.prefix': 'Could mean: {text}.',
 
@@ -236,7 +245,7 @@ export const en: Record<Key, string> = {
   'file.saved': 'Project saved to a file',
   'file.tooLarge': 'The file is too large to be a crest project',
   'file.notProject': 'Could not open it: this is not a crest project file',
-  'file.wipeConfirm': 'Erase the crest you made and all notes from this device? This cannot be undone.',
+  'file.wipeConfirm': 'Erase all crests and notes from this device? This cannot be undone.',
 
   // story of the crest (PDF) and SVG captions
   'story.heading': 'The {name} family crest',

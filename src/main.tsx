@@ -7,8 +7,7 @@ import { applyDocumentLang, t } from './i18n/index.ts';
 import { loadFontsBrowser } from './render/fonts.ts';
 import { watchInstall } from './model/install.ts';
 import { decodeDoc, payloadFromHash } from './model/share.ts';
-import { loadAuto } from './model/serialize.ts';
-import { openDoc, toast } from './model/store.ts';
+import { flushSave, importDoc, toast } from './model/store.ts';
 import { App } from './ui/App.tsx';
 
 /** Открыта ссылка из QR-кода: герб лежит во фрагменте адреса. */
@@ -21,10 +20,8 @@ async function openShared(): Promise<void> {
     toast(t('share.broken'));
     return;
   }
-  const mine = loadAuto();
-  if (mine && mine.layers.length > 0 && !window.confirm(t('share.replaceConfirm'))) return;
-  openDoc(doc);
   toast(t('share.opened'));
+  importDoc(doc);
 }
 
 async function main() {
@@ -41,7 +38,11 @@ async function main() {
   root.textContent = '';
   render(<App />, root);
   await openShared();
+  // ссылку вставили в адресную строку уже открытой вкладки: страница не перезагружается
+  window.addEventListener('hashchange', () => void openShared());
 }
+
+window.addEventListener('pagehide', flushSave);
 
 watchInstall();
 // работа без сети: только в собранном сайте, при разработке кеш мешал бы

@@ -1,11 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { loadAll } from './helpers.ts';
-import { emptyDoc, layerBox, makeOrnament, offCanvas, makeShield, makeSymbol, SIMPLE_FIELD, simpleDoc, TEXT_SCALE } from '../src/model/doc.ts';
+import { emptyDoc, isFresh, layerBox, mottoSide, makeOrnament, offCanvas, makeShield, makeSymbol, SIMPLE_FIELD, simpleDoc, TEXT_SCALE } from '../src/model/doc.ts';
 import { CANVAS_H, CANVAS_W, type ShieldLayer, type TextLayer } from '../src/model/types.ts';
 import { distToEdge, inside, shieldPolys, symbolPolys } from './geom.ts';
 import { fromFile, parseDoc, toFile } from '../src/model/serialize.ts';
 import { TEMPLATES } from '../src/model/templates.ts';
-import { addSymbol, commit, deleteLayer, duplicateLayer, getState, moveLayer, openDoc, redo, removeDragged, setMotto, undo, updateLayer } from '../src/model/store.ts';
+import { addShield, addSymbol, clearCrest, placeMotto, commit, deleteLayer, duplicateLayer, getState, moveLayer, openDoc, redo, removeDragged, setMotto, undo, updateLayer } from '../src/model/store.ts';
 
 beforeAll(loadAll);
 
@@ -256,6 +256,101 @@ describe('элемент за краем холста', () => {
     expect(left.some((l) => l.kind === 'ornament')).toBe(true);
     undo();
     expect(getState().doc).toEqual(doc0);
+  });
+});
+
+describe('«Очистить»: начать герб сначала', () => {
+  test('в простом режиме остаётся пустой щит, одна «Отмена» возвращает всё', () => {
+    openDoc(simpleDoc());
+    addSymbol('lion');
+    setMotto('Вместе');
+    const before = getState().doc;
+    clearCrest();
+    const { doc, selected } = getState();
+    expect(doc.simple).toBe(true);
+    expect(doc.layers.map((l) => l.kind)).toEqual(['shield']);
+    expect(selected).toBeNull();
+    undo();
+    expect(getState().doc).toEqual(before);
+  });
+
+  test('в полном редакторе убирает слои, фон и название семьи', () => {
+    openDoc(TEMPLATES[0]!.make());
+    commit((d) => ({ ...d, family: 'Ивановы', background: '#2c5aa0' }));
+    clearCrest();
+    expect(getState().doc).toEqual(emptyDoc());
+    undo();
+    expect(getState().doc.family).toBe('Ивановы');
+  });
+
+  test('пустой герб не добавляет шаг в историю', () => {
+    for (const fresh of [emptyDoc(), simpleDoc()]) {
+      openDoc(fresh);
+      expect(isFresh(getState().doc)).toBe(true);
+      clearCrest();
+      expect(getState().past).toHaveLength(0);
+    }
+  });
+
+  test('сохранённый и открытый заново пустой герб тоже считается пустым', () => {
+    for (const fresh of [emptyDoc(), simpleDoc()]) expect(isFresh(fromFile(toFile(fresh))!)).toBe(true);
+    openDoc(emptyDoc());
+    addShield();
+    expect(isFresh(getState().doc)).toBe(false);
+  });
+});
+
+describe('надпись над щитом или под ним', () => {
+  const motto = () => getState().doc.layers.find((l): l is TextLayer => l.kind === 'text')!;
+  const shield = () => getState().doc.layers.find((l): l is ShieldLayer => l.kind === 'shield')!;
+  /** Просвет между щитом и лентой, в холсте. */
+  const gap = () => {
+    const doc = getState().doc;
+    const s = layerBox(shield(), doc);
+    const m = layerBox(motto(), doc);
+    return mottoSide(doc, motto()) === 'top' ? s.cy - s.h / 2 - (m.cy + m.h / 2) : m.cy - m.h / 2 - (s.cy + s.h / 2);
+  };
+
+  test('по умолчанию под щитом, выбранная сверху встаёт над ним с тем же просветом, и обе в пределах холста', () => {
+    openDoc(simpleDoc());
+    setMotto('Вместе');
+    expect(mottoSide(getState().doc, motto())).toBe('bottom');
+    expect(motto().y).toBe(1100);
+    const below = gap();
+    placeMotto(motto().id, 'top');
+    expect(mottoSide(getState().doc, motto())).toBe('top');
+    expect(gap()).toBeCloseTo(below, 0);
+    const box = layerBox(motto(), getState().doc);
+    expect(box.cy - box.h / 2).toBeGreaterThanOrEqual(0);
+  });
+
+  test('положение можно выбрать ещё до первой буквы', () => {
+    openDoc(simpleDoc());
+    setMotto('Мы', 'top');
+    expect(mottoSide(getState().doc, motto())).toBe('top');
+    expect(gap()).toBeGreaterThan(20);
+    setMotto('Мы вместе', 'top');
+    expect(gap()).toBeGreaterThan(20);
+  });
+
+  test('перенесённую вручную надпись набор текста не возвращает, а выбор положения возвращает', () => {
+    openDoc(simpleDoc());
+    setMotto('Мы');
+    updateLayer(motto().id, { x: 300, y: 500 });
+    setMotto('Мы вместе', 'bottom');
+    expect([motto().x, motto().y]).toEqual([300, 500]);
+    placeMotto(motto().id, 'bottom');
+    expect([motto().x, motto().y]).toEqual([500, 1100]);
+  });
+
+  test('в полном редакторе надпись идёт за щитом, где бы он ни стоял', () => {
+    openDoc(TEMPLATES[0]!.make());
+    updateLayer(shield().id, { x: 420, y: 700, scale: 0.6 });
+    placeMotto(motto().id, 'top');
+    expect(motto().x).toBe(420);
+    expect(gap()).toBeGreaterThan(20);
+    placeMotto(motto().id, 'bottom');
+    expect(gap()).toBeGreaterThan(20);
   });
 });
 

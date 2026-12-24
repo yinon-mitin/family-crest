@@ -1,9 +1,10 @@
 import { download, fileName } from '../export/download.ts';
-import { clearAuto, fromFile, toFile } from '../model/serialize.ts';
+import { fromFile, toFile } from '../model/serialize.ts';
+import { clearHistory } from '../model/history.ts';
 import { emptyDoc } from '../model/doc.ts';
 import { clearPictureSet } from '../model/pictures.ts';
 import { t } from '../i18n/index.ts';
-import { getState, openDoc, toast } from '../model/store.ts';
+import { flushSave, getState, importDoc, openDoc, toast } from '../model/store.ts';
 
 export function saveFile(): void {
   const { doc } = getState();
@@ -21,7 +22,7 @@ export async function openFile(file: File): Promise<void> {
     toast(t('file.notProject'));
     return;
   }
-  openDoc(doc);
+  importDoc(doc);
 }
 
 export function pickFile(): void {
@@ -35,7 +36,8 @@ export function pickFile(): void {
 /** Полностью стирает данные участника с этого устройства. */
 export function wipe(): boolean {
   if (!window.confirm(t('file.wipeConfirm'))) return false;
-  clearAuto();
+  flushSave(); // отложенная запись не должна вернуть стёртое
+  clearHistory();
   clearPictureSet();
   openDoc(emptyDoc());
   return true;

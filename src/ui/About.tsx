@@ -41,13 +41,14 @@ function AboutRu() {
       <h3>Приватность</h3>
       <p>
         Всё, что вы создаёте и пишете в заметках, остаётся в вашем браузере. Сайт ничего не отправляет на сервер, не использует аналитику и внешние шрифты.
-        Герб сохраняется на этом устройстве автоматически; на общем компьютере используйте «Стереть мои данные» (в меню «Файл»).
+        Гербы сохраняются на этом устройстве автоматически, до девяти последних; на общем компьютере используйте «Стереть мои данные» (в меню «Файл»).
       </p>
       <h3>Авторы материалов</h3>
       <ul>
         <li>
           Значки — <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, авторы Lorc, Delapouite, Skoll, Willdabeast, Lord Berandas и другие,
           лицензия <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Значки выбраны и изменены по цвету.
+          Пси, крест, фуражка и нота нарисованы для этого сайта.
         </li>
         <li>Шрифты PT Serif и Cormorant — лицензия SIL OFL 1.1.</li>
         <li>
@@ -87,13 +88,14 @@ function AboutEn() {
       <h3>Privacy</h3>
       <p>
         Everything you create and write in the notes stays in your browser. The site sends nothing to a server and uses no analytics or external fonts.
-        The crest is saved on this device automatically; on a shared computer use "Erase my data" (in the "File" menu).
+        Up to nine recent crests are saved on this device automatically; on a shared computer use "Erase my data" (in the "File" menu).
       </p>
       <h3>Credits</h3>
       <ul>
         <li>
           Icons: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, by Lorc, Delapouite, Skoll, Willdabeast, Lord Berandas and others,
           licensed <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. The icons were selected and recolored.
+          The psi, cross, military cap and note were drawn for this site.
         </li>
         <li>PT Serif and Cormorant fonts: SIL OFL 1.1 license.</li>
         <li>

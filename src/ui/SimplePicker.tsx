@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { symbolInfo } from '../i18n/data.ts';
 import { t } from '../i18n/index.ts';
-import { findLayer } from '../model/doc.ts';
+import { findLayer, mottoSide, type Side } from '../model/doc.ts';
 import { currentPictureSet, GROUP_COUNT, nextPictureSet, pictureGroups } from '../model/pictures.ts';
 import type { ShieldLayer, TextLayer } from '../model/types.ts';
 import { textBox } from '../render/text.ts';
-import { addSymbol, deleteLayer, setMotto, updateLayer, useStore } from '../model/store.ts';
-import { ColorField, SymbolThumb } from './common.tsx';
+import { addSymbol, deleteLayer, placeMotto, setMotto, updateLayer, useStore } from '../model/store.ts';
+import { ColorField, MottoSide, SymbolThumb } from './common.tsx';
 import { guardScroll, startPictureDrag } from './dragdrop.ts';
 import { layerTitle } from './names.ts';
 
@@ -81,9 +81,17 @@ function Motto({ open }: { open: boolean }) {
   const motto = doc.layers.find((l): l is TextLayer => l.kind === 'text');
   const missing = motto ? textBox(motto).missing : [];
   const label = t('simple.motto');
+  // положение можно выбрать и до того, как надпись набрана
+  const [chosen, setChosen] = useState<Side>('bottom');
+  const side = motto ? mottoSide(doc, motto) : chosen;
+  const pick = (next: Side) => {
+    setChosen(next);
+    if (motto) placeMotto(motto.id, next);
+  };
   return (
     <Optional title={label} open={open || undefined}>
-      <input type="text" aria-label={label} maxLength={60} placeholder={t('text.placeholder')} value={motto?.text ?? ''} onInput={(e) => setMotto((e.target as HTMLInputElement).value)} />
+      <input type="text" aria-label={label} maxLength={60} placeholder={t('text.placeholder')} value={motto?.text ?? ''} onInput={(e) => setMotto((e.target as HTMLInputElement).value, side)} />
+      <MottoSide value={side} onPick={pick} />
       {missing.length > 0 && <p class="warn">{t('label.missing', { chars: missing.join(' ') })}</p>}
     </Optional>
   );

@@ -34,6 +34,7 @@ scripts/      icon selection and the offline service worker
 
 - **Symbols on a shield** are fitted to their field (`fitField` in `src/render/shields.ts`).
 - **Simple mode pictures** are the whole catalog, shuffled per shield and split into 4 groups with every theme in each (`src/model/pictures.ts`).
+- **History:** up to 9 crests in `localStorage` (`src/model/history.ts`). A new crest is stored after its first change, so browsing templates does not fill the list; a crest opened from a link or a file is stored at once, and an identical one is not duplicated.
 - **Share / QR code:** the crest is compressed into the link after `#`, which the browser never sends to a server (`src/model/share.ts`).
 - **Offline and installation:** `public/manifest.webmanifest`, plus a service worker generated at build time from `scripts/sw.template.js`. It caches only the site's own files. A new version takes over once all open windows of the old one are closed; the page itself is always requested from the network first. It is not registered in `npm run dev`.
 - **Themes:** CSS variables at the top of `src/ui/styles.css`, switched by `prefers-color-scheme`. The sheet under the crest stays light in both, so the crest looks like the exported file.
@@ -45,6 +46,7 @@ Russian is the source language; English sits next to it.
 | File | Content |
 | --- | --- |
 | `src/data/catalog.ts` | symbols, names and meanings (icons are game-icons.net ids) |
+| `src/data/ownIcons.ts` | icons drawn for the site: one path in a 512×512 box |
 | `src/data/tinctures.ts` | colors and their meanings |
 | `src/data/prompts.ts` | reflection questions |
 | `src/model/templates.ts` | templates, in both languages |

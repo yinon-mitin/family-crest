@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { CrestDoc, Layer, OrnamentId, ShieldLayer, SymbolLayer, TextLayer } from './types.ts';
-import { detachSymbol, emptyDoc, findLayer, freeSlot, makeOrnament, mottoScale, offCanvas, makeShield, makeSymbol, makeText, newId, SIMPLE_SYMBOL_SCALE, SYMBOL_BASE, TEXT_SCALE } from './doc.ts';
+import { detachSymbol, emptyDoc, findLayer, freeSlot, freshDoc, isFresh, makeOrnament, mottoScale, mottoSpot, offCanvas, makeShield, makeSymbol, makeText, newId, SIMPLE_SYMBOL_SCALE, SYMBOL_BASE, TEXT_SCALE, type Side } from './doc.ts';
 import { inside, flatten } from '../render/pathgeom.ts';
 import { CANVAS_H, CANVAS_W } from './types.ts';
-import { loadAuto, saveAuto } from './serialize.ts';
+import { findSame, saveEntry } from './history.ts';
 import { ORNAMENTS } from '../render/ornaments.ts';
 import { defaultFields, SHAPES } from '../render/shields.ts';
 import { t } from '../i18n/index.ts';
@@ -14,6 +14,8 @@ export type TabId = 'shield' | 'work' | 'animal' | 'nature' | 'symbol' | 'orname
 export interface State {
   screen: 'start' | 'editor';
   doc: CrestDoc;
+  /** Под каким номером этот герб лежит в истории. */
+  entry: string;
   selected: string | null;
   past: CrestDoc[];
   future: CrestDoc[];
@@ -30,6 +32,7 @@ export interface State {
 let state: State = {
   screen: 'start',
   doc: emptyDoc(),
+  entry: newId(),
   selected: null,
   past: [],
   future: [],
@@ -71,7 +74,19 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
 function scheduleSave(): void {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => saveAuto(state.doc), 400);
+  saveTimer = setTimeout(flushSave, 400);
+}
+
+/** Записывает отложенные изменения сразу: перед переходом к другому гербу и при закрытии страницы. */
+export function flushSave(): void {
+  if (saveTimer === undefined) return;
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
+  save();
+}
+
+function save(): void {
+  if (saveEntry(state.entry, state.doc)) toast(t('history.dropped'));
 }
 
 /** Изменение документа. Одинаковый `key` в пределах секунды сливается в один шаг отмены. */
@@ -108,19 +123,35 @@ export function redo(): void {
 
 const keepSelection = (doc: CrestDoc): string | null => (findLayer(doc, state.selected) ? state.selected : null);
 
-/** Новый документ (шаблон, файл, чистый лист): история начинается заново. */
-export function openDoc(doc: CrestDoc): void {
+/**
+ * Открывает герб, отмена начинается заново. `entry` задан у герба из истории; новый получает свой номер
+ * и попадает в историю после первого изменения, чтобы просмотр шаблонов её не заполнял.
+ */
+export function openDoc(doc: CrestDoc, entry = newId()): void {
+  flushSave();
   lastKey = '';
-  setState({ doc, past: [], future: [], selected: null, screen: 'editor', pane: 'add', tab: doc.layers.length ? 'symbol' : 'shield', replace: false, dialog: null });
-  scheduleSave();
+  setState({ doc, entry, past: [], future: [], selected: null, screen: 'editor', pane: 'add', tab: doc.layers.length ? 'symbol' : 'shield', replace: false, dialog: null });
+}
+
+/** Герб из ссылки, QR-кода или файла попадает в историю сразу; такой же не задваивается. */
+export function importDoc(doc: CrestDoc): void {
+  flushSave();
+  const same = findSame(doc);
+  openDoc(same?.doc ?? doc, same?.id);
+  save();
+}
+
+/** «Очистить»: пустой герб того же режима. Это обычный шаг отмены, поэтому без вопроса. */
+export function clearCrest(): void {
+  if (isFresh(state.doc)) return;
+  commit(freshDoc);
+  setState({ selected: null, replace: false, pane: 'add', tab: 'shield' });
+  toast(t('canvas.cleared'));
 }
 
 export function goStart(): void {
+  flushSave();
   setState({ screen: 'start', selected: null, dialog: null });
-}
-
-export function restoreAuto(): CrestDoc | null {
-  return loadAuto();
 }
 
 // ---------- слои ----------
@@ -286,8 +317,8 @@ export function updateText(id: string, patch: Partial<TextLayer>, key = ''): voi
   updateLayer(id, patch, key);
 }
 
-/** Простой режим: одна надпись на ленте под щитом. Пустая строка убирает её. */
-export function setMotto(text: string): void {
+/** Простой режим: одна надпись на ленте, `side` — где ей появиться. Пустая строка убирает её. */
+export function setMotto(text: string, side: Side = 'bottom'): void {
   const current = state.doc.layers.find((l): l is TextLayer => l.kind === 'text');
   if (!text.trim()) {
     if (!current) return;
@@ -299,7 +330,14 @@ export function setMotto(text: string): void {
   // размер подбирается заново, только если его не меняли вручную
   const auto = !current || current.scale === mottoScale(current);
   next.scale = auto ? mottoScale(next) : Math.min(next.scale, mottoScale({ ...next, scale: TEXT_SCALE }));
+  if (!current) Object.assign(next, mottoSpot(state.doc, next, side));
   commit((doc) => ({ ...doc, layers: current ? doc.layers.map((l) => (l.id === current.id ? next : l)) : [...doc.layers, next] }), 'motto');
+}
+
+/** Ставит надпись над щитом или под ним; после этого её по-прежнему можно перенести. */
+export function placeMotto(id: string, side: Side): void {
+  const l = findLayer(state.doc, id);
+  if (l?.kind === 'text') updateLayer(id, mottoSpot(state.doc, l, side));
 }
 
 export function toast(message: string): void {

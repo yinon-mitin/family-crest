@@ -140,15 +140,7 @@ export function fromFile(text: string): CrestDoc | null {
   }
 }
 
-// ---------- автосохранение ----------
-
-export function saveAuto(doc: CrestDoc): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
-  } catch {
-    /* хранилище может быть закрыто: сайт работает и без него */
-  }
-}
+// ---------- герб, сохранённый прежней версией сайта (до истории) ----------
 
 export function loadAuto(): CrestDoc | null {
   try {

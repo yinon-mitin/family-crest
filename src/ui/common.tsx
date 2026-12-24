@@ -4,9 +4,23 @@ import type { DivisionId, ShapeId, OrnamentId } from '../model/types.ts';
 import { getSymbolPath } from '../data/symbols.ts';
 import { prompts, tinctureByHex, tinctures } from '../i18n/data.ts';
 import { t } from '../i18n/index.ts';
+import type { Side } from '../model/doc.ts';
 import type { TabId } from '../model/store.ts';
 import { ORNAMENTS } from '../render/ornaments.ts';
 import { SHAPES, shieldFields } from '../render/shields.ts';
+
+/** Надпись над щитом или под ним. Нажатие на уже выбранное возвращает перенесённую надпись на место. */
+export function MottoSide({ value, onPick }: { value: Side; onPick(side: Side): void }) {
+  return (
+    <div class="segmented" role="group" aria-label={t('motto.side')}>
+      {(['top', 'bottom'] as const).map((side) => (
+        <button key={side} type="button" class={side === value ? 'on' : ''} aria-pressed={side === value} onClick={() => onPick(side)}>
+          {t(side === 'top' ? 'motto.top' : 'motto.bottom')}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function SymbolThumb({ icon }: { icon: string }) {
   return (

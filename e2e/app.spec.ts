@@ -23,9 +23,10 @@ async function openSimple(page: Page) {
   await expect(page.locator('svg.canvas')).toBeVisible();
 }
 
+/** Герб, изменённый последним, из истории на устройстве. */
 async function autosaved(page: Page) {
   await page.waitForTimeout(700);
-  return page.evaluate(() => JSON.parse(localStorage.getItem('family-crest:autosave:v1') ?? 'null'));
+  return page.evaluate(() => JSON.parse(localStorage.getItem('family-crest:history:v1') ?? '[]')[0]?.doc ?? null);
 }
 
 async function addSymbol(page: Page, name: string) {
@@ -213,7 +214,7 @@ test('стереть мои данные очищает хранилище', asy
   await page.goto('./');
   await page.getByRole('button', { name: 'Стереть мои данные' }).click();
   await page.waitForTimeout(300);
-  expect(await page.evaluate(() => localStorage.getItem('family-crest:autosave:v1'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('family-crest:history:v1'))).toBeNull();
 });
 
 test('английский интерфейс: переключение, запоминание, подписи и экспорт', async ({ page }) => {
@@ -261,7 +262,8 @@ test('английский интерфейс: переключение, зап�
     expect(svg).not.toMatch(/[А-Яа-яЁё]/);
   }
 
-  // обратно на русский: интерфейс снова русский
+  // обратно на русский: интерфейс снова русский; в редакторе язык лежит в меню «Файл»
+  await page.locator('header.topbar summary', { hasText: 'File' }).click();
   await page.getByRole('button', { name: 'Русский' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await expect(page.getByPlaceholder('Название семьи (для PDF)')).toBeVisible();
@@ -622,5 +624,169 @@ test('окно закрывается по Escape сразу, как тольк�
       }),
   );
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('«Очистить» начинает герб сначала в обоих редакторах, «Отменить» возвращает', async ({ page }) => {
+  const layers = page.locator('svg.canvas [data-id]');
+  const clear = page.getByRole('button', { name: 'Очистить', exact: true });
+  await openSimple(page);
+  await expect(clear).toBeDisabled();
+  await expect(layers).toHaveCount(1);
+  await page.getByRole('group', { name: 'Картинки для герба' }).getByRole('button').first().click();
+  await expect(layers).toHaveCount(2);
+  await clear.click();
+  await expect(layers).toHaveCount(1);
+  await expect(page.getByRole('status')).toContainText('Герб очищен');
+  await page.getByRole('button', { name: /Отменить/ }).click();
+  await expect(layers).toHaveCount(2);
+
+  await openBlank(page);
+  if (isMobile(page)) await page.getByRole('button', { name: 'Добавить', exact: true }).click();
+  await page.getByRole('button', { name: 'Добавить щит' }).click();
+  await expect(layers).toHaveCount(1);
+  await clear.click();
+  await expect(layers).toHaveCount(0);
+  await expect(clear).toBeDisabled();
+
+  // на узком телефоне кнопки над холстом стоят в одну строку
+  if (isMobile(page)) await page.setViewportSize({ width: 360, height: 740 });
+  const tops = await page.locator('.stagebar button').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(3);
+  expect(new Set(tops).size).toBe(1);
+  // самый узкий телефон и широкий системный шрифт: кнопки не уезжают за край
+  if (isMobile(page)) {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addStyleTag({ content: '.stagebar .btn { letter-spacing: 0.06em }' });
+    const right = await page.locator('.stagebar button').evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().right)));
+    expect(right).toBeLessThanOrEqual(320);
+  }
+});
+
+test('«Скачать» выглядит как меню «Файл» в светлой и тёмной теме', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await openSimple(page);
+    const look = (el: Element) => {
+      const s = getComputedStyle(el);
+      return [s.backgroundColor, s.color, s.borderTopColor];
+    };
+    const file = await page.locator('header.topbar summary.btn').evaluate(look);
+    await expect.poll(() => page.locator('header.topbar').getByRole('button', { name: 'Скачать', exact: true }).evaluate(look)).toEqual(file);
+  }
+});
+
+test('история: гербы копятся на стартовой странице, открываются и удаляются', async ({ page }) => {
+  await openSimple(page);
+  const pics = page.getByRole('group', { name: 'Картинки для герба' }).getByRole('button');
+  await pics.nth(0).click();
+  await page.goto('./');
+  await page.getByRole('button', { name: /Чистый лист/ }).click();
+  await addSymbol(page, 'Дуб');
+  await autosaved(page);
+  await page.reload();
+
+  const list = page.locator('details.history');
+  await expect(list.locator('summary')).toHaveText('Мои гербы: 2 из 9');
+  await list.locator('summary').click();
+  const cards = list.locator('.history-card');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0)).toContainText('Чистый лист');
+  await expect(cards.nth(1)).toContainText('Пустой щит');
+
+  // старый герб открывается в своём режиме и меняется на месте
+  await cards.nth(1).locator('button.card-btn').click();
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(2);
+  await expect(page.getByRole('tab')).toHaveCount(0);
+
+  await page.goto('./');
+  await list.locator('summary').click();
+  page.once('dialog', (d) => d.accept());
+  await cards.nth(0).getByRole('button', { name: 'Удалить герб' }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(list.locator('summary')).toHaveText('Мои гербы: 1 из 9');
+});
+
+test('история: ссылка добавляет герб к уже имеющимся без вопроса, и в открытой вкладке тоже', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const dialogs: string[] = [];
+  page.on('dialog', (d) => (dialogs.push(d.message()), void d.dismiss()));
+  await openSimple(page);
+  const pics = page.getByRole('group', { name: 'Картинки для герба' }).getByRole('button');
+  await pics.nth(0).click();
+  await page.getByRole('button', { name: 'Поделиться', exact: true }).click();
+  await page.getByRole('button', { name: 'Скопировать ссылку' }).click();
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  await page.keyboard.press('Escape');
+  await pics.nth(1).click(); // свой герб уже отличается от отправленного
+  await autosaved(page);
+
+  // ссылка вставлена в адресную строку той же вкладки
+  await page.evaluate((hash) => (location.hash = hash), new URL(url).hash);
+  await expect(page.getByRole('status')).toContainText('добавлен в историю');
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(2);
+  const count = () => page.evaluate(() => JSON.parse(localStorage.getItem('family-crest:history:v1')!).length);
+  expect(await count()).toBe(2);
+  expect(dialogs).toEqual([]);
+
+  // та же ссылка при заходе на сайт не создаёт копию
+  await page.goto('about:blank');
+  await page.goto(url);
+  await expect(page.locator('svg.canvas [data-id]')).toHaveCount(2);
+  expect(await count()).toBe(2);
+});
+
+test('надпись: положение над щитом или под ним и перенос вручную', async ({ page }) => {
+  await openSimple(page);
+  if (isMobile(page)) await page.getByRole('button', { name: 'Свойства', exact: true }).click();
+  await page.locator('details.optional > summary', { hasText: 'Надпись или девиз' }).click();
+  const side = page.getByRole('group', { name: 'Положение надписи' });
+  await expect(side.getByRole('button', { name: 'Под щитом' })).toHaveAttribute('aria-pressed', 'true');
+  await side.getByRole('button', { name: 'Над щитом' }).click();
+  await page.getByRole('textbox', { name: 'Надпись или девиз' }).fill('Мы вместе');
+  const top = async () => (await autosaved(page)).layers[1].y as number;
+  expect(await top()).toBeLessThan(200);
+  await side.getByRole('button', { name: 'Под щитом' }).click();
+  expect(await top()).toBe(1100);
+
+  // ленту по-прежнему можно перетащить
+  const ribbon = page.locator('svg.canvas [data-id]').nth(1);
+  const b = (await ribbon.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y - 80, { steps: 6 });
+  await page.mouse.up();
+  expect(await top()).toBeLessThan(1050);
+
+  // в полном редакторе тот же выбор есть в свойствах надписи
+  await page.goto('./');
+  await openTemplates(page);
+  await page.getByRole('button', { name: /Классический щит/ }).click();
+  if (isMobile(page)) await page.getByRole('button', { name: 'Слои', exact: true }).click();
+  await page.locator('.layers-panel').getByRole('button', { name: /Наш девиз/ }).first().click();
+  if (isMobile(page)) await page.getByRole('button', { name: 'Свойства', exact: true }).click();
+  await side.getByRole('button', { name: 'Над щитом' }).click();
+  await expect(side.getByRole('button', { name: 'Над щитом' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('язык переключается в меню «Файл», на верхней панели переключателя нет', async ({ page }) => {
+  await openSimple(page);
+  await expect(page.locator('header.topbar > .lang-switch')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'English' })).toBeHidden();
+  await page.locator('header.topbar summary', { hasText: 'Файл' }).click();
+  await expect(page.locator('.menu-list')).toContainText('Язык');
+  // меню целиком на экране и на узком телефоне
+  if (isMobile(page)) await page.setViewportSize({ width: 360, height: 740 });
+  const menu = (await page.locator('.menu-list').boundingBox())!;
+  expect(menu.x).toBeGreaterThanOrEqual(0);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('header.topbar summary', { hasText: 'File' })).toBeVisible();
+
+  // кнопки справа и в одну строку даже без переключателя
+  if (isMobile(page)) await page.setViewportSize({ width: 360, height: 740 });
+  const boxes = await page.locator('header.topbar').locator('button.btn, summary.btn').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+  expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1);
+  expect(Math.max(...boxes.map((b) => b.right))).toBeGreaterThan(page.viewportSize()!.width - 20);
 });
 

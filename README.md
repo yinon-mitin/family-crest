@@ -19,7 +19,7 @@ For more freedom there is **Blank sheet**: shield shapes, patterns, ornaments, c
 
 ## Good to know
 
-- **Your data stays with you.** There are no accounts, no server and no tracking. The crest is saved in your browser; on a shared computer use **File → Erase my data**.
+- **Your data stays with you.** There are no accounts, no server and no tracking. Your nine most recent crests are saved in your browser; on a shared computer use **File → Erase my data**.
 - **It can be installed as an app.** In Chrome or Edge press **Install the app** on the start page. On iPhone or iPad tap **Share → Add to Home Screen**. After the first visit it also works without internet.
 - **On iPhone** the installed app keeps its own data: a crest started in Safari does not move there by itself.
 - **Light and dark theme** follow your device.
@@ -30,4 +30,4 @@ The **Empty shield** mode is a digital version of the paper exercise with ready-
 
 ## Credits
 
-Code: [MIT](LICENSE). Icons: [game-icons.net](https://game-icons.net) by Lorc, Delapouite, Skoll, Willdabeast, Lord Berandas and others, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recolored. Fonts PT Serif and Cormorant: SIL OFL 1.1.
+Code: [MIT](LICENSE). Icons: [game-icons.net](https://game-icons.net) by Lorc, Delapouite, Skoll, Willdabeast, Lord Berandas and others, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recolored; psi, cross, military cap and note were drawn for this project (MIT). Fonts PT Serif and Cormorant: SIL OFL 1.1.

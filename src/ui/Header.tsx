@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { goStart, redo, setDoc, setState, undo, useStore } from '../model/store.ts';
+import { clearCrest, goStart, redo, setDoc, setState, undo, useStore } from '../model/store.ts';
+import { isFresh } from '../model/doc.ts';
 import { t } from '../i18n/index.ts';
 import { LangSwitch } from './LangSwitch.tsx';
 import { pickFile, saveFile, wipe } from './files.ts';
@@ -36,7 +37,6 @@ export function Header() {
           <input type="text" maxLength={60} placeholder={t('header.familyPlaceholder')} value={family} onInput={(e) => setDoc({ family: (e.target as HTMLInputElement).value }, 'family')} />
         </label>
       )}
-      <LangSwitch />
       <details class="menu" ref={menu}>
         <summary class="btn">{t('header.file')}</summary>
         <div class="menu-list" onClick={close}>
@@ -45,6 +45,15 @@ export function Header() {
           <button type="button" onClick={pickFile}>{t('header.open')}</button>
           <button type="button" onClick={() => setState({ dialog: 'about' })}>{t('header.about')}</button>
           <button type="button" class="danger" onClick={() => void wipe()}>{t('header.wipe')}</button>
+          {/* язык меняют редко, поэтому он здесь; значок глобуса помогает найти его без знания языка */}
+          <div class="menu-lang" onClick={(e) => e.stopPropagation()}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M3 12h18M12 3c-3 3-3 15 0 18M12 3c3 3 3 15 0 18" />
+            </svg>
+            <span>{t('lang.label')}</span>
+            <LangSwitch class="light" />
+          </div>
         </div>
       </details>
       <button type="button" class="btn share-btn" aria-label={t('header.share')} title={t('header.share')} onClick={() => setState({ dialog: 'share' })}>
@@ -53,7 +62,7 @@ export function Header() {
           <path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8" />
         </svg>
       </button>
-      <button type="button" class="btn primary" onClick={() => setState({ dialog: 'export' })}>{t('header.download')}</button>
+      <button type="button" class="btn" onClick={() => setState({ dialog: 'export' })}>{t('header.download')}</button>
     </header>
   );
 }
@@ -61,10 +70,17 @@ export function Header() {
 export function StageBar() {
   const past = useStore((s) => s.past.length);
   const future = useStore((s) => s.future.length);
+  const fresh = useStore((s) => isFresh(s.doc));
   return (
     <div class="stagebar">
       <button type="button" class="btn" onClick={undo} disabled={!past} title={t('header.undoTitle')}>{t('header.undo')}</button>
       <button type="button" class="btn" onClick={redo} disabled={!future} title={t('header.redoTitle')}>{t('header.redo')}</button>
+      <button type="button" class="btn clear-btn" onClick={clearCrest} disabled={fresh} aria-label={t('header.clear')} title={t('header.clearTitle')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+        </svg>
+        <span>{t('header.clear')}</span>
+      </button>
     </div>
   );
 }

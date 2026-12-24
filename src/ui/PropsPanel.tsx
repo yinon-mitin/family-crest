@@ -1,10 +1,10 @@
 import type { Layer, SymbolLayer, TextLayer } from '../model/types.ts';
-import { attachSymbol, detachSymbol, findLayer, nearestSlot, resolveSymbol } from '../model/doc.ts';
-import { commit, deleteLayer, duplicateLayer, getState, moveLayer, setDoc, setState, updateLayer, useStore, type TabId } from '../model/store.ts';
+import { attachSymbol, detachSymbol, findLayer, mottoSide, nearestSlot, resolveSymbol } from '../model/doc.ts';
+import { commit, deleteLayer, duplicateLayer, getState, moveLayer, placeMotto, setDoc, setState, updateLayer, useStore, type TabId } from '../model/store.ts';
 import { fontList, textForms } from '../data/names.ts';
 import { t } from '../i18n/index.ts';
 import { textBox } from '../render/text.ts';
-import { ColorField, Section, Slider } from './common.tsx';
+import { ColorField, MottoSide, Section, Slider } from './common.tsx';
 import { kindLabel, layerMeaning, layerTitle } from './names.ts';
 
 const CATALOG_TABS: TabId[] = ['work', 'animal', 'nature', 'symbol'];
@@ -149,6 +149,8 @@ function SymbolProps({ layer: l, replace, hasShield, slotted }: { layer: SymbolL
 function TextProps({ layer: l }: { layer: TextLayer }) {
   const set = (patch: Partial<TextLayer>, key = '') => updateLayer(l.id, patch, key);
   const { missing } = textBox(l);
+  const doc = useStore((s) => s.doc);
+  const hasShield = doc.layers.some((x) => x.kind === 'shield');
   return (
     <Section title={t('label.title')}>
       <div class="field">
@@ -156,6 +158,7 @@ function TextProps({ layer: l }: { layer: TextLayer }) {
         <input id="txt" type="text" maxLength={60} value={l.text} onInput={(e) => set({ text: (e.target as HTMLInputElement).value }, 'text')} />
       </div>
       {missing.length > 0 && <p class="warn">{t('label.missing', { chars: missing.join(' ') })}</p>}
+      {hasShield && <MottoSide value={mottoSide(doc, l)} onPick={(side) => placeMotto(l.id, side)} />}
       <div class="field">
         <label class="field-label" for="form">{t('label.form')}</label>
         <select id="form" value={l.form} onChange={(e) => set({ form: (e.target as HTMLSelectElement).value as TextLayer['form'] })}>

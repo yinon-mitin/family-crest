@@ -38,6 +38,21 @@ export function simpleDoc(): CrestDoc {
   return { ...emptyDoc(), simple: true, layers: [shield] };
 }
 
+/** Пустой герб того же режима, что и `like`. */
+export const freshDoc = (like: CrestDoc): CrestDoc => (like.simple ? simpleDoc() : emptyDoc());
+
+/** Документ без номеров слоёв и без оглядки на порядок полей: открытый из файла или ссылки он может отличаться. */
+function content(doc: CrestDoc): string {
+  const ids = new Map(doc.layers.map((l, i) => [l.id, String(i)]));
+  const layers = doc.layers.map((l) => ({ ...l, id: '', ...(l.kind === 'symbol' && l.slot ? { slot: { ...l.slot, shield: ids.get(l.slot.shield) } } : {}) }));
+  return JSON.stringify({ ...doc, layers }, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
+}
+
+export const sameCrest = (a: CrestDoc, b: CrestDoc): boolean => content(a) === content(b);
+
+/** Герб ещё не начат: очищать и хранить в нём нечего. */
+export const isFresh = (doc: CrestDoc): boolean => sameCrest(doc, freshDoc(doc));
+
 const base = () =>({ id: newId(), x: CANVAS_W / 2, y: CANVAS_H / 2, scale: 1, rotation: 0, flipX: false, hidden: false, locked: false, note: '' });
 
 export function makeShield(shape: ShapeId = 'heater', division: DivisionId = 'whole', over: Partial<ShieldLayer> = {}): ShieldLayer {
@@ -211,4 +226,26 @@ const MOTTO_MAX_W = 940;
 /** Размер ленты под щитом: обычный, а для длинной надписи меньше, чтобы она помещалась. */
 export function mottoScale(l: TextLayer): number {
   return Math.min(TEXT_SCALE, MOTTO_MAX_W / textBox(l).w);
+}
+
+export type Side = 'top' | 'bottom';
+
+/** Просвет между щитом и лентой. */
+const MOTTO_GAP = 57;
+
+const shieldOf = (doc: CrestDoc) => doc.layers.find((l): l is ShieldLayer => l.kind === 'shield');
+
+/** С какой стороны щита сейчас надпись. */
+export const mottoSide = (doc: CrestDoc, l: TextLayer): Side => (l.y < (shieldOf(doc)?.y ?? CANVAS_H / 2) ? 'top' : 'bottom');
+
+/** Куда поставить надпись, чтобы она встала над щитом или под ним и не вышла за холст. */
+export function mottoSpot(doc: CrestDoc, l: TextLayer, side: Side): { x: number; y: number } {
+  const sh = shieldOf(doc);
+  if (!sh) return { x: CANVAS_W / 2, y: side === 'top' ? 100 : 1100 };
+  const shield = layerBox(sh, doc);
+  const text = textBox(l);
+  const half = (text.h * l.scale) / 2;
+  const centre = shield.cy + (side === 'top' ? -1 : 1) * (shield.h / 2 + MOTTO_GAP + half);
+  // у ленты центр рамки чуть ниже точки привязки
+  return { x: Math.round(sh.x), y: Math.round(Math.min(CANVAS_H - half, Math.max(half, centre)) - text.cy * l.scale) };
 }
